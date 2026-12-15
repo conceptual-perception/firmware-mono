@@ -255,7 +255,7 @@ public:
   /// Choice screens reachable directly through a power-button shortcut.
   enum class SettingShortcut : uint8_t {
     MeasureInterval, ///< Operations → Measurement Interval
-    LedIndicator,    ///< Display & Touch → LED Indicator (AQI / CO2)
+    LedIndicator,    ///< Display & Touch → LED Indicator (AQI / CO2 / Off)
     OperatingMode,   ///< Main Menu → Operating Mode
   };
 

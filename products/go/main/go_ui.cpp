@@ -59,8 +59,13 @@ static constexpr uint8_t AUTO_LOCK_COUNT = 4;
 
 static const char *const LED_BRIGHTNESS_OPTIONS[] = {"Off", "Dim", "Mid", "Bright"};
 static constexpr uint8_t LED_BRIGHTNESS_COUNT = 4;
-static const char *const LED_INDICATOR_OPTIONS[] = {"AQI", "CO2"};
-static constexpr uint8_t LED_INDICATOR_COUNT = 2;
+// "Off" is a UI-only choice: it sets LED Brightness to Off and leaves the stored
+// indicator alone, so BackLedIndicator and its wire values keep two states.
+static const char *const LED_INDICATOR_OPTIONS[] = {"AQI", "CO2", "Off"};
+static constexpr uint8_t LED_INDICATOR_COUNT = 3;
+static constexpr uint8_t LED_INDICATOR_OFF_OPTION = 2;
+// Brightness used when AQI or CO2 is chosen while the LEDs are off.
+static constexpr uint8_t LED_BRIGHTNESS_ON_DEFAULT = 2; // "Mid"
 
 static const char *const TOUCH_LED_OPTIONS[] = {"Off", "Dim", "Bright"};
 static constexpr uint8_t TOUCH_LED_COUNT = 3;
@@ -1165,7 +1170,8 @@ uint8_t UIManager::setting_current_option(SettingId setting_id) const {
   case SettingId::BackLedBrightness:
     return _setting_back_led_brightness;
   case SettingId::BackLedIndicator:
-    return _setting_back_led_indicator;
+    return _setting_back_led_brightness == 0 ? LED_INDICATOR_OFF_OPTION
+                                             : _setting_back_led_indicator;
   case SettingId::TouchLed:
     return _setting_touch_led;
   case SettingId::Buzzer:
@@ -1227,7 +1233,14 @@ void UIManager::apply_setting_choice(uint8_t option_index) {
     _setting_back_led_brightness = option_index;
     break;
   case SettingId::BackLedIndicator:
-    _setting_back_led_indicator = option_index;
+    if (option_index == LED_INDICATOR_OFF_OPTION) {
+      _setting_back_led_brightness = 0;
+    } else {
+      _setting_back_led_indicator = option_index;
+      if (_setting_back_led_brightness == 0) {
+        _setting_back_led_brightness = LED_BRIGHTNESS_ON_DEFAULT;
+      }
+    }
     break;
   case SettingId::TouchLed:
     _setting_touch_led = option_index;
@@ -1995,7 +2008,7 @@ void UIManager::populate_settings_group_rows(DisplayValues &v) const {
       break;
     case SettingId::BackLedIndicator:
       (void)snprintf(label, sizeof(label), "LED Indicator: %s",
-                     LED_INDICATOR_OPTIONS[_setting_back_led_indicator]);
+                     LED_INDICATOR_OPTIONS[setting_current_option(SettingId::BackLedIndicator)]);
       break;
     case SettingId::TouchLed:
       (void)snprintf(label, sizeof(label), "Touch LED: %s", TOUCH_LED_OPTIONS[_setting_touch_led]);

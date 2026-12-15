@@ -120,7 +120,10 @@ Output per channel: `(effect_value * scale) / 255`.
 
 ### Selected Indicator
 
-`LED Indicator` selects AQI (default) or CO2, independently of `LED Brightness`.
+`LED Indicator` selects AQI (default), CO2, or Off. Off is a menu-only choice
+that sets `LED Brightness` to Off and keeps the stored source; choosing AQI or
+CO2 while brightness is Off sets it to Mid. The stored indicator and its BLE,
+cloud, and local API values remain AQI or CO2.
 The orchestrator uses corrected PM2.5 for AQI and the unchanged CO2 reading for
 CO2. Selecting a source immediately uses its latest reading; invalid or missing
 data turns the back LEDs off, without falling back to the other source. There

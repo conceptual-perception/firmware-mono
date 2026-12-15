@@ -502,7 +502,7 @@ until the normal update supplies them.
 | `u8g2_font_helvR08_tr` | Grid and chart-header labels, About page info text, Shutdown detail line |
 | `u8g2_font_helvB08_tf` | Grid and chart-header values and units, About page title, status-bar battery percentage |
 | `u8g2_font_6x10_tr` | Menu/list row text, logo text |
-| `u8g2_font_siji_t_6x10` | Charging bolt glyph (57914), plug glyph (57410), Wi-Fi glyphs (connected 57419 / disconnected 57879), GPS glyph |
+| `u8g2_font_siji_t_6x10` | Plug glyph (57410), Wi-Fi glyphs (connected 57419 / disconnected 57879), GPS glyph |
 | `u8g2_font_open_iconic_all_1x_t` | Lock icon (glyph 0xCA), chart navigation arrows |
 | `u8g2_font_open_iconic_thing_1x_t` | Unlock icon (glyph 0x44) |
 
@@ -524,10 +524,11 @@ clamped. Three visual states:
 | State | Shown |
 |---|---|
 | On battery | Percentage only |
-| Charging | Charging bolt glyph (57914) + percentage |
+| Charging | Bolt + percentage |
 | Plugged, not charging | Plug glyph (57410) + percentage |
 
-The glyph sits left of the text. The bolt may remain at 100% while the charger
+The bolt is a plain 7×10 px vertical lightning bolt drawn from
+`CHARGE_BOLT_XBM`; it and the plug glyph sit `ICON_GAP` (2 px) left of the text. The bolt may remain at 100% while the charger
 finishes its taper; percentage alone does not select the plug icon. With an
 unknown percentage (`0xFF`) only the bolt is drawn, and only while charging.
 

@@ -993,7 +993,10 @@ constexpr uint16_t WIFI_GLYPH_DISCONNECTED = 57879; // 0xE217
 
 // Battery / power glyphs from u8g2_font_siji_t_6x10
 constexpr uint16_t PLUG_GLYPH = 57410;
-constexpr uint16_t BATTERY_GLYPH_CHARGING = 57914;
+// Charging bolt: plain vertical lightning bolt, 7x10 px, XBM (LSB = left pixel).
+constexpr int CHARGE_BOLT_W = 7;
+constexpr int CHARGE_BOLT_H = 10;
+constexpr uint8_t CHARGE_BOLT_XBM[] = {0x30, 0x18, 0x0C, 0x7E, 0x3F, 0x18, 0x0C, 0x06, 0x03, 0x01};
 
 // Draw a single grid cell (label in helvR08, value in helvB08).
 // Enable use_utf8 for temperature values containing the degree symbol.
@@ -1656,7 +1659,7 @@ void DisplayService::_draw_status_bar(const DisplayValues &v) {
   }
 
   // 3. Battery percentage (right-pinned text), then the charging bolt or plug
-  //    glyph to its left. `right_edge` is the first free column to the left.
+  //    icon to its left. `right_edge` is the first free column to the left.
   int right_edge = SCREEN_W - STATUS_RIGHT_MARGIN;
   const bool battery_known = v.battery_pct != 0xFFu;
   if (battery_known) {
@@ -1668,18 +1671,20 @@ void DisplayService::_draw_status_bar(const DisplayValues &v) {
     u8g2_DrawStr(&_u8g2, static_cast<u8g2_uint_t>(right_edge), STATUS_BASELINE_Y, text);
     right_edge -= ICON_GAP;
   }
-  if (v.is_battery_charging || (battery_known && v.is_plugged_in)) {
-    // Bolt while charging; plug when external power is present without
-    // charging (e.g. charge termination or a temperature inhibit).
+  if (v.is_battery_charging) {
+    // Bolt bottom sits on the text baseline.
+    right_edge -= CHARGE_BOLT_W;
+    u8g2_DrawXBM(&_u8g2, static_cast<u8g2_uint_t>(right_edge),
+                 STATUS_BASELINE_Y - CHARGE_BOLT_H + 1, CHARGE_BOLT_W, CHARGE_BOLT_H,
+                 CHARGE_BOLT_XBM);
+    right_edge -= ICON_GAP;
+  } else if (battery_known && v.is_plugged_in) {
+    // Plug when external power is present without charging (e.g. charge
+    // termination or a temperature inhibit).
     u8g2_SetFont(&_u8g2, u8g2_font_siji_t_6x10);
     right_edge -= STATUS_GLYPH_W;
-    if (v.is_battery_charging) {
-      u8g2_DrawGlyph(&_u8g2, static_cast<u8g2_uint_t>(right_edge), STATUS_BASELINE_Y,
-                     BATTERY_GLYPH_CHARGING);
-    } else {
-      u8g2_DrawGlyph(&_u8g2, static_cast<u8g2_uint_t>(right_edge), STATUS_BASELINE_Y + 1,
-                     PLUG_GLYPH);
-    }
+    u8g2_DrawGlyph(&_u8g2, static_cast<u8g2_uint_t>(right_edge), STATUS_BASELINE_Y + 1,
+                   PLUG_GLYPH);
     right_edge -= ICON_GAP;
   }
 

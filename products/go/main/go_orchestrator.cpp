@@ -297,6 +297,7 @@ void Orchestrator::init(WakeCause cause, const BootHandoff &handoff) {
   _svc.ui_manager.sync_tracking_state(_tracking_state);
 
   // --- LED brightness from settings ---
+  _svc.led_service.back_set_reduced(_settings.back_led_two_only);
   _svc.led_service.back_set_brightness(_settings.back_led_brightness);
   _svc.led_service.touch_set_intensity(_settings.touch_led_intensity);
 
@@ -2294,6 +2295,9 @@ void Orchestrator::apply_settings_runtime_delta(const GoSettings &previous_setti
     update_back_led_indicator();
   }
 
+  if (previous_settings.back_led_two_only != _settings.back_led_two_only) {
+    _svc.led_service.back_set_reduced(_settings.back_led_two_only);
+  }
   if (previous_settings.back_led_brightness != _settings.back_led_brightness) {
     _svc.led_service.back_set_brightness(_settings.back_led_brightness);
   }

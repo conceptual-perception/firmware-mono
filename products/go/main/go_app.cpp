@@ -1053,6 +1053,7 @@ void GoApp::run_interactive(WakeCause cause, RtcAppState boot_state, BootHandoff
   // Boot animation — runs after the splash refresh is scheduled so the screen
   // can update in parallel with the chime/LED.
   if (cause == WakeCause::PowerOn) {
+    led.back_set_reduced(settings.back_led_two_only);
     if (!settings.onboarding_done) {
       // Fresh unit defaults buzzer + back LED off; force a one-time synced
       // chime + LED welcome, then restore the persisted settings.

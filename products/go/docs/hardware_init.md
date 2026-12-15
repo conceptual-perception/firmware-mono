@@ -65,7 +65,7 @@ remains in the BSP.
 | Motion | GPIO3 shake capture + diagnostics | Diagnostics only; P5 unused |
 | Pressure | DPS368 | SPL07-003 |
 | Fuel gauge | BQ27427 | BQ27742 |
-| LEDs | Five back, three touch | Four back (two driven), no touch |
+| LEDs | Five back, three touch | Four back, no touch |
 
 V2's expander is at I2C address `0x20`. Its context and HAL live on the board;
 `init_buses()` must precede V2 display or NAND access.

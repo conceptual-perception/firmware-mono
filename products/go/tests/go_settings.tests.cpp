@@ -129,7 +129,7 @@ private:
   std::size_t _write_attempt_count = 0;
 };
 
-static constexpr std::size_t GO_SETTINGS_WRITE_COUNT = 34;
+static constexpr std::size_t GO_SETTINGS_WRITE_COUNT = 35;
 
 // ============================================================================
 // Defaults — load from empty store returns struct defaults
@@ -1023,6 +1023,23 @@ TEST_CASE("Local Server selection is persisted and participates in settings equa
     settings.local_server_enabled = !enabled;
     CHECK_FALSE(loaded.equals(settings));
   }
+}
+
+TEST_CASE("back LED two-only flag persists and defaults to false", "[settings][led]") {
+  FakeConfigStore store;
+  CHECK_FALSE(load_go_settings(store).back_led_two_only);
+
+  GoSettings settings{};
+  settings.back_led_brightness = LedBrightness::Dim;
+  settings.back_led_two_only = true;
+  REQUIRE(save_go_settings(store, settings));
+  const auto loaded = load_go_settings(store);
+  CHECK(loaded.back_led_two_only);
+  CHECK(loaded.back_led_brightness == LedBrightness::Dim);
+  CHECK(loaded.equals(settings));
+  auto changed = settings;
+  changed.back_led_two_only = false;
+  CHECK_FALSE(changed.equals(settings));
 }
 
 TEST_CASE("back LED indicator persists independently of brightness", "[settings][led]") {

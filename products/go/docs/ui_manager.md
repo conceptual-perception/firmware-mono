@@ -336,8 +336,8 @@ pairs so display ordering cannot change persisted mode identities.
 | GPS Mode | `GPS: ...` (summary uses `When tracking`) | Always Off, On When Tracking, Always On |
 | Mode | Main Menu: `Operating Mode` | Portable, Stationary, Energy Saving |
 | Auto Lock | `Auto Lock: Off / 10s / 30s / 60s` | Off, 10 Seconds, 30 Seconds, 60 Seconds |
-| Back LED Indicator | `LED Indicator: AQI / CO2` | AQI, CO2 |
-| Back LED Brightness | `LED Brightness` | Off, Dim, Mid, Bright |
+| Back LED Indicator | `LED Indicator: AQI / CO2 / Off` | AQI, CO2, Off (Off sets LED Brightness to Off; shown whenever brightness is Off) |
+| Back LED Brightness | `LED Brightness` | Off, Dim, Mid, Bright, 2 LEDs (2 LEDs keeps the current level, or Dim when off, and lights only two back LEDs; choosing a level lights all again) |
 | Touch LED (V1 only) | `Touch LED: ...` | Off, Dim, Bright |
 | CO2 Calibration | Action row | Opens confirm dialog |
 | Clear Data | Action row | Opens confirm dialog |

@@ -655,15 +655,14 @@ LedService &GoHardwareBoard::led_service() {
     _lp5036 = new LP5036(_i2c_bus, {});
     cfg.driver = _lp5036;
     if (variant() == BoardVariant::V2) {
-      // Fork: light only LED1 and LED4 of the four populated back LEDs to
-      // halve indicator current. LED2 (3) and LED3 (6) stay dark: the driver
-      // zeroes every output at init and the service never writes them.
-      cfg.back_channels = {0, 9};
-      cfg.back_channel_count = 2;
+      cfg.back_channels = {0, 3, 6, 9};
+      cfg.back_channel_count = 4;
+      cfg.back_reduced_mask = 0b1001; // "2 LEDs": LED1 and LED4
       cfg.touch_channel_count = 0;
     } else if (variant() == BoardVariant::V1) {
       cfg.back_channels = {6, 12, 15, 18, 24};
       cfg.back_channel_count = 5;
+      cfg.back_reduced_mask = 0b01010; // "2 LEDs": back index 1 and 3 (LED5, LED7)
       cfg.touch_channels = {27, 3, 0};
       cfg.touch_channel_count = 3;
     }

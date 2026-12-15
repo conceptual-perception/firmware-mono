@@ -234,6 +234,13 @@ void LedService::back_set_brightness(LedBrightness brightness) {
   _enqueue(cmd);
 }
 
+void LedService::back_set_reduced(bool reduced) {
+  Cmd cmd{};
+  cmd.kind = Cmd::Kind::BackSetReduced;
+  cmd.on = reduced;
+  _enqueue(cmd);
+}
+
 // ===========================================================================
 // Public API -- Back (sequences)
 // ===========================================================================
@@ -416,6 +423,14 @@ void LedService::_process_cmd(const Cmd &cmd, uint32_t now_ms) {
     // Does NOT clear saved effect (brightness is orthogonal)
     break;
   }
+
+  case Cmd::Kind::BackSetReduced:
+    if (_back_reduced != cmd.on) {
+      _back_reduced = cmd.on;
+      _uniform_back_output.reset(); // force a rewrite of every back LED
+      _back_dirty = true;
+    }
+    break;
 
   case Cmd::Kind::BackPlay: {
     // Save current effect if static and no prior saved effect
@@ -808,6 +823,10 @@ void LedService::_render_back() {
 
   uint8_t scale = back_scale_for(_back_brightness);
   bool ok = true;
+  const bool reduced = _back_reduced && _config.back_reduced_mask != 0;
+  const auto lit = [&](uint8_t i) {
+    return !reduced || ((_config.back_reduced_mask >> i) & 1U) != 0;
+  };
 
   // Determine if we need per-LED chase rendering
   bool chase_active = false;
@@ -824,7 +843,7 @@ void LedService::_render_back() {
     for (uint8_t i = 0; i < _config.back_channel_count; ++i) {
       uint32_t threshold = static_cast<uint32_t>(i) * _back_effect.param_ms;
       Rgb led_color;
-      if (_back_effect.param_ms == 0 || elapsed >= threshold) {
+      if (lit(i) && (_back_effect.param_ms == 0 || elapsed >= threshold)) {
         led_color = scale_rgb(_back_effect.color, scale);
       } else {
         led_color = {0, 0, 0};
@@ -840,7 +859,8 @@ void LedService::_render_back() {
     }
 
     for (uint8_t i = 0; i < _config.back_channel_count; ++i) {
-      ok = _config.driver->set_rgb(_config.back_channels[i], output.r, output.g, output.b) && ok;
+      const Rgb led = lit(i) ? output : Rgb{0, 0, 0};
+      ok = _config.driver->set_rgb(_config.back_channels[i], led.r, led.g, led.b) && ok;
     }
     if (ok) {
       _uniform_back_output = output;

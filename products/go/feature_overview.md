@@ -147,7 +147,7 @@ it is being carried.
   during startup and setup screens.
 - Quick repeated presses on the power button jump directly to a setting,
   unlocking the interface if needed: three open Measurement Interval, four open
-  LED Indicator (AQI / CO2), and five open Operating Mode. This works from Home
+  LED Indicator (AQI / CO2 / Off), and five open Operating Mode. This works from Home
   and ordinary menus.
   A single press takes effect about a third of a second after release, because
   the device waits to see whether more presses follow.
@@ -310,8 +310,10 @@ variants, it also supports a buzzer.
 
 LED features:
 
-- LED Indicator selects AQI (from PM2.5) or CO2; default AQI.
-- Independent LED Brightness and touch feedback settings.
+- LED Indicator selects AQI (from PM2.5), CO2, or Off; default AQI. Off turns
+  the back LEDs off; choosing AQI or CO2 while they are off turns them on at Mid.
+- Independent LED Brightness and touch feedback settings. LED Brightness also
+  offers 2 LEDs, which lights only two of the back LEDs to save power.
 - Invalid readings turn the selected indicator off.
 - Boot and other short animations.
 

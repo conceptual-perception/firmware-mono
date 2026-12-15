@@ -1138,6 +1138,7 @@ void LedService::back_fade_to(Rgb /*color*/, uint32_t /*duration_ms*/) {}
 void LedService::back_chase(Rgb /*color*/, uint32_t /*step_ms*/) {}
 void LedService::back_off() {}
 void LedService::back_set_brightness(LedBrightness /*brightness*/) {}
+void LedService::back_set_reduced(bool /*reduced*/) {}
 void LedService::back_play(const BackStep * /*steps*/, uint8_t /*count*/) {}
 void LedService::back_animate(BackAnimation /*animation*/) {}
 void LedService::back_update_aqi(float /*pm25_ugm3*/) {}

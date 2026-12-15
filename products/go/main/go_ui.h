@@ -255,7 +255,7 @@ public:
   /// Choice screens reachable directly through a power-button shortcut.
   enum class SettingShortcut : uint8_t {
     MeasureInterval, ///< Operations → Measurement Interval
-    LedIndicator,    ///< Display & Touch → LED Indicator (AQI / CO2)
+    LedIndicator,    ///< Display & Touch → LED Indicator (AQI / CO2 / Off)
     OperatingMode,   ///< Main Menu → Operating Mode
   };
 
@@ -405,6 +405,7 @@ private:
   OperatingMode _setting_mode = OperatingMode::Portable;
   uint8_t _setting_auto_lock = 0;           // 0="Off"
   uint8_t _setting_back_led_brightness = 0; // 0="Off"
+  bool _setting_back_led_two_only = false;  // LED Brightness "2 LEDs" choice
   uint8_t _setting_back_led_indicator = 0;  // 0="AQI"
   uint8_t _setting_touch_led = 0;           // 0="Off"
   uint8_t _setting_buzzer_volume = 0;       // 0="Off"

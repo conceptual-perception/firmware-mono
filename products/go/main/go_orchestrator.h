@@ -299,6 +299,12 @@ private:
   // --- State transitions ---
   void lock();
   void unlock();
+
+  /// Power-button click count that jumps to the Measurement Interval choice.
+  static constexpr uint8_t POWER_CLICKS_MEASURE_INTERVAL = 3;
+
+  /// Run the shortcut bound to a ButtonPower multi-click, if any.
+  void on_power_multi_press(uint8_t clicks);
   /// Begin a new tracking session. Returns false on session-id exhaustion
   /// or storage-open failure; the snackbar + BLE notify fire inline first.
   bool start_tracking();

@@ -907,6 +907,25 @@ void UIManager::open_settings_choice(SettingId setting_id) {
   sync_choice_scroll();
 }
 
+bool UIManager::open_measure_interval_shortcut() {
+  switch (_screen) {
+  case Screen::Home:
+  case Screen::MainMenu:
+  case Screen::TrackingMenu:
+  case Screen::Settings:
+  case Screen::Operations:
+  case Screen::DisplayTouch:
+  case Screen::SettingsChoice:
+  case Screen::About:
+    break;
+  default:
+    return false; // setup, pairing, tests, confirmations, shutdown: leave alone
+  }
+  open_settings_group(Screen::Operations); // selects Measurement Interval
+  open_settings_choice(SettingId::MeasureInterval);
+  return true;
+}
+
 void UIManager::open_about() {
   _screen = Screen::About;
   _about_index = 1;

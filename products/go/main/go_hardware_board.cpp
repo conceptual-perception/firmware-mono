@@ -795,6 +795,7 @@ GoInputConfig GoHardwareBoard::input_config() {
   InputService::Config config{};
   config.pin_button_power = PIN_BUTTON_POWER;
   config.pin_button_boot = PIN_BUTTON_BOOT;
+  config.power_multi_click_window_ms = POWER_MULTI_CLICK_WINDOW_MS;
   if (variant() == BoardVariant::V2) {
     config.pin_cap_int = V2_EXPANDER_CAP_INT;
     config.touch_gpio = &_expander_gpio;

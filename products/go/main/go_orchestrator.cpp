@@ -1390,6 +1390,8 @@ static const char *input_type_str(InputType t) {
     return "long";
   case InputType::DoublePress:
     return "double";
+  case InputType::MultiPress:
+    return "multi";
   default:
     return "unknown";
   }
@@ -1459,6 +1461,15 @@ void Orchestrator::on_input(const InputEventData &input) {
       unlock();
     } else {
       lock();
+    }
+    return;
+  }
+
+  // Power multi-click: shortcuts that work from either lock state.  Like the
+  // lock toggle they are suppressed on setup-session screens and the splash.
+  if (input.source == InputSource::ButtonPower && input.type == InputType::MultiPress) {
+    if (!_setup_session_active && !_boot_splash_active) {
+      on_power_multi_press(input.clicks);
     }
     return;
   }
@@ -1603,6 +1614,24 @@ void Orchestrator::on_input(const InputEventData &input) {
 // ---------------------------------------------------------------------------
 // State transitions
 // ---------------------------------------------------------------------------
+
+void Orchestrator::on_power_multi_press(uint8_t clicks) {
+  switch (clicks) {
+  case POWER_CLICKS_MEASURE_INTERVAL:
+    if (!_svc.ui_manager.open_measure_interval_shortcut()) {
+      return;
+    }
+    AG_LOGI(TAG, "power shortcut: measurement interval");
+    // The touch pads must work on the opened screen, so the shortcut unlocks.
+    _lock_state = LockState::Unlocked;
+    _last_input_ms = static_cast<uint32_t>(RTOS::get_time_ms());
+    _display_feedback_pending = true;
+    update_display();
+    break;
+  default:
+    break; // unassigned click counts do nothing
+  }
+}
 
 void Orchestrator::lock() {
   AG_LOGI(TAG, "lock");

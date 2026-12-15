@@ -145,6 +145,10 @@ it is being carried.
 
 - A short press on the power button locks or unlocks the interface, except
   during startup and setup screens.
+- Three quick presses on the power button open Measurement Interval directly,
+  unlocking the interface if needed. This works from Home and ordinary menus.
+  A single press takes effect about a third of a second after release, because
+  the device waits to see whether more presses follow.
 - Touch navigation is ignored while locked.
 - A long press powers the device off on battery or enters charging-only
   operation with USB attached.

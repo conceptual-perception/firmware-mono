@@ -1615,6 +1615,47 @@ TEST_CASE("on_input: ButtonPower short press toggles lock", "[Orchestrator][inpu
   REQUIRE(A::lock_state(orch) == LockState::Locked);
 }
 
+TEST_CASE("on_input: ButtonPower triple click opens Measurement Interval",
+          "[Orchestrator][input][multiclick]") {
+  TestFixture f;
+  auto orch = f.make_orchestrator();
+  ALLOW_CALL(f.mock_rtos, get_time_ms_impl()).RETURN(1000);
+  const InputEventData triple{InputSource::ButtonPower, InputType::MultiPress, 3};
+
+  SECTION("from locked Home: unlocks and opens the choice screen") {
+    REQUIRE(A::lock_state(orch) == LockState::Locked);
+    A::on_input(orch, triple);
+    CHECK(A::lock_state(orch) == LockState::Unlocked);
+    CHECK(f.ui_manager.current_screen() == Screen::SettingsChoice);
+
+    // Back (double-press) lands on Operations, as if navigated there.
+    A::on_input(orch, {InputSource::TouchEnter, InputType::DoublePress});
+    CHECK(f.ui_manager.current_screen() == Screen::Operations);
+  }
+
+  SECTION("from unlocked Home: stays unlocked and opens the choice screen") {
+    A::on_input(orch, {InputSource::ButtonPower, InputType::ShortPress});
+    REQUIRE(A::lock_state(orch) == LockState::Unlocked);
+    A::on_input(orch, triple);
+    CHECK(A::lock_state(orch) == LockState::Unlocked);
+    CHECK(f.ui_manager.current_screen() == Screen::SettingsChoice);
+  }
+
+  SECTION("unassigned click counts change nothing") {
+    A::on_input(orch, {InputSource::ButtonPower, InputType::MultiPress, 2});
+    A::on_input(orch, {InputSource::ButtonPower, InputType::MultiPress, 5});
+    CHECK(A::lock_state(orch) == LockState::Locked);
+    CHECK(f.ui_manager.current_screen() == Screen::Home);
+  }
+
+  SECTION("ignored on a screen that is not Home or an ordinary menu") {
+    f.ui_manager.show_pairing_passkey(123456);
+    A::on_input(orch, triple);
+    CHECK(A::lock_state(orch) == LockState::Locked);
+    CHECK(f.ui_manager.current_screen() == Screen::PairingPasskey);
+  }
+}
+
 TEST_CASE("on_input: touch while locked shows unlock hint", "[Orchestrator][input]") {
   TestFixture f;
   auto orch = f.make_orchestrator();

@@ -252,6 +252,12 @@ public:
   /// setting is changed through the UI.
   void apply_to_settings(GoSettings &settings) const;
 
+  /// Power-button shortcut: jump straight to the Measurement Interval choice,
+  /// parented on Operations so Back and double-press behave as if the user had
+  /// navigated there.  Returns false (and changes nothing) unless the current
+  /// screen is Home or an ordinary menu screen.
+  bool open_measure_interval_shortcut();
+
   /// Reset to Home screen with no metric selected. Used on auto-lock.
   void reset_to_home();
 

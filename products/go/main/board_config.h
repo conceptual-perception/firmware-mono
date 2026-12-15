@@ -117,6 +117,10 @@ inline constexpr gpio_num_t PIN_BUTTON_POWER = GPIO_NUM_5; // QON, active-low
 inline constexpr gpio_num_t PIN_CAP_INT = GPIO_NUM_1; // active-low
 inline constexpr int V2_EXPANDER_CAP_INT = 4;
 inline constexpr uint32_t V2_TOUCH_POLL_MS = 20;
+
+// Power-button multi-click: the click gesture resolves this long after the
+// last release, so a single lock/unlock click is delayed by the same amount.
+inline constexpr uint32_t POWER_MULTI_CLICK_WINDOW_MS = 350;
 inline constexpr uint8_t TOUCH_DELTA_SENSE = 0; // 0-7, 0 = 128x max sensitivity
 
 // ---------------------------------------------------------------------------

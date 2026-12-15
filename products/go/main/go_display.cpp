@@ -563,8 +563,8 @@ constexpr int BODY_H = 232;
 constexpr int STATUS_DIVIDER_Y = 17;
 constexpr int ICON_GAP = 2;
 constexpr int LOCK_X = 6;
-constexpr int BATTERY_X = 116;
-constexpr int TRACKING_X = 109;
+constexpr int STATUS_RIGHT_MARGIN = 2;
+constexpr int STATUS_GLYPH_W = 10;
 constexpr int STATUS_BASELINE_Y = 12;
 constexpr int ELLIPSE_CY = 8;
 constexpr int LINK_CY = 5;
@@ -994,29 +994,6 @@ constexpr uint16_t WIFI_GLYPH_DISCONNECTED = 57879; // 0xE217
 // Battery / power glyphs from u8g2_font_siji_t_6x10
 constexpr uint16_t PLUG_GLYPH = 57410;
 constexpr uint16_t BATTERY_GLYPH_CHARGING = 57914;
-constexpr uint16_t BATTERY_GLYPH_LVL_0_10 = 57932;
-constexpr uint16_t BATTERY_GLYPH_LVL_10_30 = 57933;
-constexpr uint16_t BATTERY_GLYPH_LVL_30_50 = 57935;
-constexpr uint16_t BATTERY_GLYPH_LVL_50_70 = 57937;
-constexpr uint16_t BATTERY_GLYPH_LVL_70_95 = 57939;
-constexpr uint16_t BATTERY_GLYPH_LVL_95_100 = 57940;
-
-uint16_t battery_glyph(bool is_charging, uint8_t pct) {
-  if (is_charging)
-    return BATTERY_GLYPH_CHARGING;
-  const uint8_t v = (pct > 100U) ? 100U : pct;
-  if (v <= 10U)
-    return BATTERY_GLYPH_LVL_0_10;
-  if (v <= 30U)
-    return BATTERY_GLYPH_LVL_10_30;
-  if (v <= 50U)
-    return BATTERY_GLYPH_LVL_30_50;
-  if (v <= 70U)
-    return BATTERY_GLYPH_LVL_50_70;
-  if (v <= 95U)
-    return BATTERY_GLYPH_LVL_70_95;
-  return BATTERY_GLYPH_LVL_95_100;
-}
 
 // Draw a single grid cell (label in helvR08, value in helvB08).
 // Enable use_utf8 for temperature values containing the degree symbol.
@@ -1678,14 +1655,41 @@ void DisplayService::_draw_status_bar(const DisplayValues &v) {
     cursor += 10 + ICON_GAP;
   }
 
-  // 3. Tracking dot (right-pinned; shifts left when plug icon is present)
+  // 3. Battery percentage (right-pinned text), then the charging bolt or plug
+  //    glyph to its left. `right_edge` is the first free column to the left.
+  int right_edge = SCREEN_W - STATUS_RIGHT_MARGIN;
+  const bool battery_known = v.battery_pct != 0xFFu;
+  if (battery_known) {
+    char text[6];
+    const unsigned pct = v.battery_pct > 100U ? 100U : v.battery_pct;
+    (void)snprintf(text, sizeof(text), "%u%%", pct);
+    u8g2_SetFont(&_u8g2, u8g2_font_helvB08_tf);
+    right_edge -= static_cast<int>(u8g2_GetStrWidth(&_u8g2, text));
+    u8g2_DrawStr(&_u8g2, static_cast<u8g2_uint_t>(right_edge), STATUS_BASELINE_Y, text);
+    right_edge -= ICON_GAP;
+  }
+  if (v.is_battery_charging || (battery_known && v.is_plugged_in)) {
+    // Bolt while charging; plug when external power is present without
+    // charging (e.g. charge termination or a temperature inhibit).
+    u8g2_SetFont(&_u8g2, u8g2_font_siji_t_6x10);
+    right_edge -= STATUS_GLYPH_W;
+    if (v.is_battery_charging) {
+      u8g2_DrawGlyph(&_u8g2, static_cast<u8g2_uint_t>(right_edge), STATUS_BASELINE_Y,
+                     BATTERY_GLYPH_CHARGING);
+    } else {
+      u8g2_DrawGlyph(&_u8g2, static_cast<u8g2_uint_t>(right_edge), STATUS_BASELINE_Y + 1,
+                     PLUG_GLYPH);
+    }
+    right_edge -= ICON_GAP;
+  }
+
+  // 4. Tracking dot or pause bars, left of whatever the battery area used
   if (tracking_session_active(v.tracking_state)) {
-    const bool plug_visible = v.is_plugged_in && !v.is_battery_charging;
-    const int track_x = plug_visible ? (BATTERY_X - 10 - ICON_GAP - ICON_GAP - 2) : TRACKING_X;
+    constexpr int PAUSE_BAR_WIDTH = 2;
+    constexpr int PAUSE_BAR_HEIGHT = 6;
+    constexpr int PAUSE_BAR_OFFSET = 3;
+    const int track_x = right_edge - ICON_GAP - PAUSE_BAR_OFFSET;
     if (v.tracking_state == TrackingState::Paused) {
-      constexpr int PAUSE_BAR_WIDTH = 2;
-      constexpr int PAUSE_BAR_HEIGHT = 6;
-      constexpr int PAUSE_BAR_OFFSET = 3;
       u8g2_DrawBox(&_u8g2, track_x - PAUSE_BAR_OFFSET, ELLIPSE_CY - PAUSE_BAR_HEIGHT / 2,
                    PAUSE_BAR_WIDTH, PAUSE_BAR_HEIGHT);
       u8g2_DrawBox(&_u8g2, track_x + PAUSE_BAR_OFFSET - PAUSE_BAR_WIDTH,
@@ -1693,20 +1697,6 @@ void DisplayService::_draw_status_bar(const DisplayValues &v) {
     } else {
       u8g2_DrawFilledEllipse(&_u8g2, track_x, ELLIPSE_CY, 2, 2, U8G2_DRAW_ALL);
     }
-  }
-
-  // 4. Battery + optional plug icon (right-pinned, fixed position)
-  if (v.battery_pct != 0xFFu || v.is_battery_charging) {
-    u8g2_SetFont(&_u8g2, u8g2_font_siji_t_6x10);
-
-    // Show plug icon left of battery when plugged in but not actively
-    // charging (e.g. charge termination or a temperature inhibit).
-    if (v.is_plugged_in && !v.is_battery_charging) {
-      u8g2_DrawGlyph(&_u8g2, BATTERY_X - 10 - ICON_GAP, STATUS_BASELINE_Y + 1, PLUG_GLYPH);
-    }
-
-    u8g2_DrawGlyph(&_u8g2, BATTERY_X, STATUS_BASELINE_Y,
-                   battery_glyph(v.is_battery_charging, v.battery_pct));
   }
 
   // Header divider

@@ -500,9 +500,9 @@ until the normal update supplies them.
 | `u8g2_font_helvB14_tf` | Shutdown brand header / title lines, Pairing title |
 | `u8g2_font_helvR12_tr` | Hero section unit labels, Shutdown action line, Pairing hint |
 | `u8g2_font_helvR08_tr` | Grid and chart-header labels, About page info text, Shutdown detail line |
-| `u8g2_font_helvB08_tf` | Grid and chart-header values and units, About page title |
+| `u8g2_font_helvB08_tf` | Grid and chart-header values and units, About page title, status-bar battery percentage |
 | `u8g2_font_6x10_tr` | Menu/list row text, logo text |
-| `u8g2_font_siji_t_6x10` | Battery glyph, plug glyph (57410), Wi-Fi glyphs (connected 57419 / disconnected 57879), GPS glyph |
+| `u8g2_font_siji_t_6x10` | Charging bolt glyph (57914), plug glyph (57410), Wi-Fi glyphs (connected 57419 / disconnected 57879), GPS glyph |
 | `u8g2_font_open_iconic_all_1x_t` | Lock icon (glyph 0xCA), chart navigation arrows |
 | `u8g2_font_open_iconic_thing_1x_t` | Unlock icon (glyph 0x44) |
 
@@ -515,25 +515,26 @@ The Wi-Fi icon is shown for the whole Stationary session (`wifi_enabled`
 icon is hidden. `_is_header_changed()` includes `wifi_connected` so the
 connect/disconnect transition triggers a status-bar redraw.
 
-### Status Bar — Battery and Plug Icons
+### Status Bar — Battery Percentage and Plug Icons
 
-The battery icon is right-pinned at `BATTERY_X` (116). Three visual
-states:
+The battery level is shown as right-aligned text (`87%`, `u8g2_font_helvB08_tf`)
+ending `STATUS_RIGHT_MARGIN` (2 px) from the right edge. Values above 100 are
+clamped. Three visual states:
 
-| State | Icons |
+| State | Shown |
 |---|---|
-| On battery | Battery level glyph only |
-| Charging | Charging bolt glyph (57914) |
-| Plugged, not charging | Plug glyph (57410) + battery level glyph |
+| On battery | Percentage only |
+| Charging | Charging bolt glyph (57914) + percentage |
+| Plugged, not charging | Plug glyph (57410) + percentage |
 
-The plug icon appears left of the battery glyph when
-`is_plugged_in && !is_battery_charging`. The bolt may remain at 100% while
-the charger finishes its taper; percentage alone does not select the plug icon.
+The glyph sits left of the text. The bolt may remain at 100% while the charger
+finishes its taper; percentage alone does not select the plug icon. With an
+unknown percentage (`0xFF`) only the bolt is drawn, and only while charging.
 
 Recording shows a dot; Paused shows two bars in the same position; Idle shows
-neither. When the plug icon is visible, either tracking indicator shifts left
-to avoid overlapping it. The tracking enum is retained in the RTC snapshot so
-the pause indicator survives deep sleep.
+neither. The tracking indicator is placed left of the percentage and any
+glyph, so its position follows the text width. The tracking enum is retained
+in the RTC snapshot so the pause indicator survives deep sleep.
 
 `_is_header_changed()` includes `is_plugged_in` so plug/unplug
 transitions trigger a status bar redraw.

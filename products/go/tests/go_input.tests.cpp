@@ -122,6 +122,7 @@ public:
   struct PostedEvent {
     InputSource source;
     InputType type;
+    uint8_t clicks = 1;
   };
 
   std::vector<PostedEvent> events;
@@ -130,6 +131,7 @@ public:
       : InputService(touch, test_gpio_hal, nullptr, cfg) {}
 
   using InputService::check_pending_long_press;
+  using InputService::check_pending_power_clicks;
   using InputService::check_pending_touch_gesture;
   using InputService::check_touch_health;
   using InputService::compute_queue_timeout_ms;
@@ -140,6 +142,9 @@ public:
 protected:
   void post_input_event(InputSource source, InputType type) override {
     events.push_back({source, type});
+  }
+  void post_multi_press_event(InputSource source, uint8_t clicks) override {
+    events.push_back({source, InputType::MultiPress, clicks});
   }
 };
 
@@ -1109,4 +1114,152 @@ TEST_CASE("Touch polling uses the expander level and ignores read failures",
     CHECK(disabled_interrupts == 2);
   }
   RTOS::set_instance(nullptr);
+}
+
+// ============================================================================
+// ButtonPower multi-click counting (power_multi_click_window_ms != 0)
+// ============================================================================
+
+TEST_CASE("ButtonPower multi-click counting", "[InputService][button][multiclick]") {
+  MockCapTouchSensor mock_touch;
+  MockRTOS mock_rtos;
+  RTOS::set_instance(&mock_rtos);
+
+  uint64_t now_ms = 0;
+  ALLOW_CALL(mock_rtos, get_time_ms_impl()).LR_RETURN(now_ms);
+
+  auto cfg = make_config();
+  cfg.debounce_ms = 500; // production value: must not block fast Power clicks
+  cfg.power_multi_click_window_ms = 350;
+  cfg.power_click_debounce_ms = 40;
+  TestableInputService svc(mock_touch, cfg);
+
+  test_gpio_level[PIN_BTN_BOOT] = BTN_RELEASED;
+
+  // One full click: press at t, release hold_ms later.
+  auto click = [&](InputSource source, int pin, uint64_t t, uint64_t hold_ms = 80) {
+    test_gpio_level[pin] = BTN_PRESSED;
+    svc.process_button_event(source, t);
+    test_gpio_level[pin] = BTN_RELEASED;
+    svc.process_button_event(source, t + hold_ms);
+  };
+  auto power_click = [&](uint64_t t) { click(InputSource::ButtonPower, PIN_BTN_POWER, t); };
+
+  SECTION("single click posts ShortPress only after the window expires") {
+    power_click(1000); // released at 1080
+    CHECK(svc.events.empty());
+
+    now_ms = 1080 + 349;
+    svc.check_pending_power_clicks();
+    CHECK(svc.events.empty());
+    CHECK(svc.compute_queue_timeout_ms() == 1);
+
+    now_ms = 1080 + 350;
+    CHECK(svc.compute_queue_timeout_ms() == 0);
+    svc.check_pending_power_clicks();
+    REQUIRE(svc.events.size() == 1);
+    CHECK(svc.events[0].source == InputSource::ButtonPower);
+    CHECK(svc.events[0].type == InputType::ShortPress);
+
+    // Resolved: nothing more is posted later.
+    now_ms = 5000;
+    svc.check_pending_power_clicks();
+    CHECK(svc.events.size() == 1);
+  }
+
+  SECTION("three quick clicks post one MultiPress with clicks = 3") {
+    power_click(1000);
+    power_click(1250);
+    power_click(1500); // released at 1580
+    now_ms = 1700;
+    svc.check_pending_power_clicks();
+    CHECK(svc.events.empty());
+
+    now_ms = 1580 + 350;
+    svc.check_pending_power_clicks();
+    REQUIRE(svc.events.size() == 1);
+    CHECK(svc.events[0].source == InputSource::ButtonPower);
+    CHECK(svc.events[0].type == InputType::MultiPress);
+    CHECK(svc.events[0].clicks == 3);
+  }
+
+  SECTION("the gesture does not resolve while the button is down") {
+    power_click(1000); // released at 1080
+    test_gpio_level[PIN_BTN_POWER] = BTN_PRESSED;
+    svc.process_button_event(InputSource::ButtonPower, 1300); // second press, held
+
+    now_ms = 1800; // window since the first release has long expired
+    svc.check_pending_power_clicks();
+    CHECK(svc.events.empty());
+
+    test_gpio_level[PIN_BTN_POWER] = BTN_RELEASED;
+    svc.process_button_event(InputSource::ButtonPower, 1850);
+    now_ms = 1850 + 350;
+    svc.check_pending_power_clicks();
+    REQUIRE(svc.events.size() == 1);
+    CHECK(svc.events[0].type == InputType::MultiPress);
+    CHECK(svc.events[0].clicks == 2);
+  }
+
+  SECTION("clicks separated by more than the window are two ShortPresses") {
+    power_click(1000);
+    now_ms = 1080 + 350;
+    svc.check_pending_power_clicks();
+    power_click(2000);
+    now_ms = 2080 + 350;
+    svc.check_pending_power_clicks();
+    REQUIRE(svc.events.size() == 2);
+    CHECK(svc.events[0].type == InputType::ShortPress);
+    CHECK(svc.events[1].type == InputType::ShortPress);
+  }
+
+  SECTION("release bounce does not add a click") {
+    power_click(1000); // released at 1080
+    // Contact bounce 5 ms after the release: a press edge, then a release edge.
+    test_gpio_level[PIN_BTN_POWER] = BTN_PRESSED;
+    svc.process_button_event(InputSource::ButtonPower, 1085);
+    test_gpio_level[PIN_BTN_POWER] = BTN_RELEASED;
+    svc.process_button_event(InputSource::ButtonPower, 1087);
+
+    now_ms = 1500;
+    svc.check_pending_power_clicks();
+    REQUIRE(svc.events.size() == 1);
+    CHECK(svc.events[0].type == InputType::ShortPress);
+  }
+
+  SECTION("a long press discards buffered clicks and posts LongPress only") {
+    power_click(1000);
+    test_gpio_level[PIN_BTN_POWER] = BTN_PRESSED;
+    svc.process_button_event(InputSource::ButtonPower, 1300);
+
+    now_ms = 1300 + 2000;
+    svc.check_pending_long_press();
+    svc.check_pending_power_clicks();
+    REQUIRE(svc.events.size() == 1);
+    CHECK(svc.events[0].type == InputType::LongPress);
+
+    test_gpio_level[PIN_BTN_POWER] = BTN_RELEASED;
+    svc.process_button_event(InputSource::ButtonPower, 3400);
+    now_ms = 5000;
+    svc.check_pending_power_clicks();
+    CHECK(svc.events.size() == 1);
+  }
+
+  SECTION("ButtonBoot keeps immediate ShortPress") {
+    click(InputSource::ButtonBoot, PIN_BTN_BOOT, 1000);
+    REQUIRE(svc.events.size() == 1);
+    CHECK(svc.events[0].source == InputSource::ButtonBoot);
+    CHECK(svc.events[0].type == InputType::ShortPress);
+  }
+
+  SECTION("click count saturates") {
+    for (int i = 0; i < 14; ++i) {
+      power_click(1000 + 200 * static_cast<uint64_t>(i));
+    }
+    now_ms = 10000;
+    svc.check_pending_power_clicks();
+    REQUIRE(svc.events.size() == 1);
+    CHECK(svc.events[0].type == InputType::MultiPress);
+    CHECK(svc.events[0].clicks == 10);
+  }
 }

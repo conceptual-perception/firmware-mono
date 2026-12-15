@@ -242,6 +242,9 @@ void InputService::run() {
     // event-received paths — a button release does not generate an interrupt).
     check_pending_long_press();
 
+    // Resolve a buffered ButtonPower click gesture once its window expires.
+    check_pending_power_clicks();
+
     // Resolve pending Enter touch gestures (long-press threshold, double-tap
     // window) — timer-driven, independent of new interrupts arriving.
     check_pending_touch_gesture();
@@ -463,8 +466,13 @@ void InputService::process_button_event(InputSource source, uint64_t timestamp_m
     // Press-down: debounce and arm long-press timer.
     // _first_press acts as an invalid-sentinel: skip the debounce window on
     // the very first press so that a press at t=0 is never spuriously rejected.
+    // Multi-click counting needs presses much closer together than the
+    // shared debounce allows, so ButtonPower then uses its own short window,
+    // measured from the last accepted edge (press or release).
+    const bool multi_click = source == InputSource::ButtonPower && power_multi_click_enabled();
+    const uint32_t debounce_ms = multi_click ? _config.power_click_debounce_ms : _config.debounce_ms;
     if (!_first_press[idx] &&
-        (timestamp_ms - _last_event_time_ms[idx]) < static_cast<uint64_t>(_config.debounce_ms)) {
+        (timestamp_ms - _last_event_time_ms[idx]) < static_cast<uint64_t>(debounce_ms)) {
       return;
     }
     _first_press[idx] = false;
@@ -477,8 +485,38 @@ void InputService::process_button_event(InputSource source, uint64_t timestamp_m
     // rising edge from posting duplicate events.
     if (_pending_long_press[idx]) {
       _pending_long_press[idx] = false;
-      post_input_event(source, InputType::ShortPress);
+      register_short_press(source, timestamp_ms);
     }
+  }
+}
+
+void InputService::register_short_press(InputSource source, uint64_t timestamp_ms) {
+  if (source != InputSource::ButtonPower || !power_multi_click_enabled()) {
+    post_input_event(source, InputType::ShortPress);
+    return;
+  }
+  if (_power_click_count < MAX_POWER_CLICKS) {
+    ++_power_click_count;
+  }
+  _power_last_release_ms = timestamp_ms;
+  _last_event_time_ms[0] = timestamp_ms; // debounce the next press against this release
+}
+
+void InputService::check_pending_power_clicks() {
+  if (_power_click_count == 0 || _pending_long_press[0]) {
+    return; // nothing buffered, or another click is in progress
+  }
+  const uint64_t now_ms = RTOS::get_time_ms();
+  if ((now_ms - _power_last_release_ms) <
+      static_cast<uint64_t>(_config.power_multi_click_window_ms)) {
+    return;
+  }
+  const uint8_t clicks = _power_click_count;
+  _power_click_count = 0;
+  if (clicks == 1) {
+    post_input_event(InputSource::ButtonPower, InputType::ShortPress);
+  } else {
+    post_multi_press_event(InputSource::ButtonPower, clicks);
   }
 }
 
@@ -501,10 +539,13 @@ void InputService::check_pending_long_press() {
     _pending_long_press[idx] = false;
 
     if (_gpio.get_level(pin) == BUTTON_PRESSED_LEVEL) {
+      if (idx == 0) {
+        _power_click_count = 0; // a hold discards clicks buffered before it
+      }
       post_input_event(source, InputType::LongPress);
     } else {
       // Button was released before the threshold — classify as short press.
-      post_input_event(source, InputType::ShortPress);
+      register_short_press(source, now_ms);
     }
   }
 }
@@ -534,6 +575,17 @@ uint32_t InputService::compute_queue_timeout_ms() const {
     }
     const uint32_t remaining_ms = static_cast<uint32_t>(_config.long_press_ms - elapsed_ms);
     min_remaining_ms = std::min(min_remaining_ms, remaining_ms);
+  }
+
+  // ButtonPower multi-click window: wake to post the buffered click gesture.
+  if (_power_click_count != 0 && !_pending_long_press[0]) {
+    const uint64_t elapsed_ms = now_ms - _power_last_release_ms;
+    if (elapsed_ms >= static_cast<uint64_t>(_config.power_multi_click_window_ms)) {
+      return 0;
+    }
+    min_remaining_ms =
+        std::min(min_remaining_ms,
+                 static_cast<uint32_t>(_config.power_multi_click_window_ms - elapsed_ms));
   }
 
   // Enter long-press threshold: wake to fire LongPress while the finger is held.
@@ -583,6 +635,19 @@ void InputService::post_input_event(InputSource source, InputType type) {
   evt.type = EventType::InputPress;
   evt.input.source = source;
   evt.input.type = type;
+  // Non-blocking send: drop the event if the orchestrator queue is full.
+  RTOS::queue_send(_event_queue, &evt, 0);
+}
+
+void InputService::post_multi_press_event(InputSource source, uint8_t clicks) {
+  if (_paused.load(std::memory_order_acquire)) {
+    return;
+  }
+  Event evt{};
+  evt.type = EventType::InputPress;
+  evt.input.source = source;
+  evt.input.type = InputType::MultiPress;
+  evt.input.clicks = clicks;
   // Non-blocking send: drop the event if the orchestrator queue is full.
   RTOS::queue_send(_event_queue, &evt, 0);
 }

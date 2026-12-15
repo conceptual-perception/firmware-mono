@@ -59,6 +59,8 @@ handler; physical buttons continue to use native interrupts on both boards.
 | `touch_double_tap_window_ms` | `100` | Enter double-tap window |
 | `touch_watchdog_ms` | `5000` | Touch-INT health check interval |
 | `suppress_button_wake` | `false` | Discard the wake press of the Power button |
+| `power_multi_click_window_ms` | `0` (Go boards: `350`) | Nonzero: count Power clicks and resolve the gesture this long after the last release |
+| `power_click_debounce_ms` | `40` | Power edge debounce while click counting is enabled |
 
 See [GoInputConfig](../main/go_input.h) for pin, channel, and worker settings.
 
@@ -88,6 +90,13 @@ The queue timeout accounts for gestures, button holds, polling, and health check
 Both buttons are active-low and use interrupts on both edges. The worker reads
 the current level: press arms a timer, release emits `ShortPress`, and a held
 button emits `LongPress` at the threshold without another event on release.
+With `power_multi_click_window_ms` set, Power clicks are counted instead of
+posted on release. Once the window passes with the button up, one click emits
+`ShortPress` and two or more emit `MultiPress` with the count (at most 10) in
+`InputEventData::clicks`. A long press discards buffered clicks. Boot is
+unaffected. The wake press from deep sleep is still suppressed, so it does not
+count as a click.
+
 Power GPIO5 also connects to charger `/QON`; see
 [Power Management](power_management.md) for shutdown and hold-to-restart behavior.
 

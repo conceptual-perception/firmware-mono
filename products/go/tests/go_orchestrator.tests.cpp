@@ -1615,6 +1615,84 @@ TEST_CASE("on_input: ButtonPower short press toggles lock", "[Orchestrator][inpu
   REQUIRE(A::lock_state(orch) == LockState::Locked);
 }
 
+static bool shortcut_rows_contain(const DisplayValues &v, const char *needle) {
+  for (uint8_t i = 0; i < v.row_count && i < MAX_LIST_ROWS; ++i) {
+    if (std::string(v.rows[i].text).find(needle) != std::string::npos) {
+      return true;
+    }
+  }
+  return false;
+}
+
+TEST_CASE("on_input: ButtonPower multi-click shortcuts open their choice screens",
+          "[Orchestrator][input][multiclick]") {
+  TestFixture f;
+  auto orch = f.make_orchestrator();
+  ALLOW_CALL(f.mock_rtos, get_time_ms_impl()).RETURN(1000);
+  const InputEventData triple{InputSource::ButtonPower, InputType::MultiPress, 3};
+
+  SECTION("from locked Home: unlocks and opens the choice screen") {
+    REQUIRE(A::lock_state(orch) == LockState::Locked);
+    A::on_input(orch, triple);
+    CHECK(A::lock_state(orch) == LockState::Unlocked);
+    CHECK(f.ui_manager.current_screen() == Screen::SettingsChoice);
+
+    // Back (double-press) lands on Operations, as if navigated there.
+    A::on_input(orch, {InputSource::TouchEnter, InputType::DoublePress});
+    CHECK(f.ui_manager.current_screen() == Screen::Operations);
+  }
+
+  SECTION("from unlocked Home: stays unlocked and opens the choice screen") {
+    A::on_input(orch, {InputSource::ButtonPower, InputType::ShortPress});
+    REQUIRE(A::lock_state(orch) == LockState::Unlocked);
+    A::on_input(orch, triple);
+    CHECK(A::lock_state(orch) == LockState::Unlocked);
+    CHECK(f.ui_manager.current_screen() == Screen::SettingsChoice);
+  }
+
+  SECTION("four clicks open LED Indicator under Display & Touch") {
+    A::on_input(orch, {InputSource::ButtonPower, InputType::MultiPress, 4});
+    CHECK(A::lock_state(orch) == LockState::Unlocked);
+    REQUIRE(f.ui_manager.current_screen() == Screen::SettingsChoice);
+    const auto choice = f.ui_manager.build_values(A::build_context(orch));
+    CHECK(shortcut_rows_contain(choice, "CO2"));
+    CHECK(shortcut_rows_contain(choice, "AQI"));
+
+    A::on_input(orch, {InputSource::TouchEnter, InputType::DoublePress});
+    REQUIRE(f.ui_manager.current_screen() == Screen::DisplayTouch);
+    const auto group = f.ui_manager.build_values(A::build_context(orch));
+    REQUIRE(group.selected_row < MAX_LIST_ROWS);
+    CHECK(std::string(group.rows[group.selected_row].text).find("LED Indicator") != std::string::npos);
+  }
+
+  SECTION("five clicks open Operating Mode under Main Menu") {
+    A::on_input(orch, {InputSource::ButtonPower, InputType::MultiPress, 5});
+    CHECK(A::lock_state(orch) == LockState::Unlocked);
+    REQUIRE(f.ui_manager.current_screen() == Screen::SettingsChoice);
+    const auto choice = f.ui_manager.build_values(A::build_context(orch));
+    CHECK(shortcut_rows_contain(choice, "Portable"));
+    CHECK(shortcut_rows_contain(choice, "Stationary"));
+    CHECK(shortcut_rows_contain(choice, "Energy Saving"));
+
+    A::on_input(orch, {InputSource::TouchEnter, InputType::DoublePress});
+    CHECK(f.ui_manager.current_screen() == Screen::MainMenu);
+  }
+
+  SECTION("unassigned click counts change nothing") {
+    A::on_input(orch, {InputSource::ButtonPower, InputType::MultiPress, 2});
+    A::on_input(orch, {InputSource::ButtonPower, InputType::MultiPress, 6});
+    CHECK(A::lock_state(orch) == LockState::Locked);
+    CHECK(f.ui_manager.current_screen() == Screen::Home);
+  }
+
+  SECTION("ignored on a screen that is not Home or an ordinary menu") {
+    f.ui_manager.show_pairing_passkey(123456);
+    A::on_input(orch, triple);
+    CHECK(A::lock_state(orch) == LockState::Locked);
+    CHECK(f.ui_manager.current_screen() == Screen::PairingPasskey);
+  }
+}
+
 TEST_CASE("on_input: touch while locked shows unlock hint", "[Orchestrator][input]") {
   TestFixture f;
   auto orch = f.make_orchestrator();

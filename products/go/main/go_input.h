@@ -40,6 +40,12 @@ struct GoInputConfig {
                                              // ButtonPower press event (the
                                              // button wake press that started
                                              // this boot cycle)
+  uint32_t power_multi_click_window_ms = 0;  // Nonzero: count ButtonPower clicks; the
+                                             // gesture resolves this long after the
+                                             // last release (1 = ShortPress, 2+ =
+                                             // MultiPress).  0 keeps immediate ShortPress.
+  uint32_t power_click_debounce_ms = 40;     // ButtonPower edge debounce while
+                                             // multi-click counting is enabled
   const gpio::Hal *touch_gpio = nullptr;     // Borrowed touch GPIO backend; null uses gpio
   uint32_t touch_poll_ms = 0;                // Nonzero: poll touch INT in task context
   uint8_t touch_enter_channel = TouchChannel::CH1;
@@ -124,6 +130,12 @@ private:
   uint64_t _press_start_time_ms[2] = {0, 0};
   bool _pending_long_press[2] = {false, false};
 
+  // ButtonPower multi-click counting (enabled by power_multi_click_window_ms).
+  // Clicks accumulate on release; the gesture is posted once the window
+  // expires with the button up.  A long press discards buffered clicks.
+  uint8_t _power_click_count = 0;
+  uint64_t _power_last_release_ms = 0;
+
 protected:
   /// Poll active-low touch INT; failed GPIO reads do not produce an event.
   void poll_touch_interrupt();
@@ -147,6 +159,10 @@ protected:
   /// once the threshold is reached.
   void check_pending_long_press();
 
+  /// Post the buffered ButtonPower click gesture once the multi-click window
+  /// has expired with the button released.
+  void check_pending_power_clicks();
+
   /// Check whether the CAP1203 INT line is stuck LOW (asserted) and attempt
   /// recovery.  Escalation: clear_interrupt() first, then full init().
   void check_touch_health();
@@ -160,11 +176,21 @@ protected:
   /// Virtual to allow test subclasses to capture events without a real queue.
   virtual void post_input_event(InputSource source, InputType type);
 
+  /// Post a MultiPress event carrying its click count (non-blocking).
+  virtual void post_multi_press_event(InputSource source, uint8_t clicks);
+
 private:
   // ISR handlers (static, minimal: post raw event to _raw_queue).
   static void cap_int_isr(void *arg);
   static void button_power_isr(void *arg);
   static void button_boot_isr(void *arg);
+
+  static constexpr uint8_t MAX_POWER_CLICKS = 10;
+
+  bool power_multi_click_enabled() const { return _config.power_multi_click_window_ms != 0; }
+
+  /// Buffer one ButtonPower click (multi-click mode) or post ShortPress.
+  void register_short_press(InputSource source, uint64_t timestamp_ms);
 
   static void task_entry(void *arg);
   void run();

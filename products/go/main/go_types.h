@@ -83,6 +83,7 @@ enum class InputType : uint8_t {
   ShortPress,
   LongPress,
   DoublePress,
+  MultiPress, // ButtonPower only: 2+ clicks; count in InputEventData::clicks
 };
 
 // --- RTC-persisted application state ---

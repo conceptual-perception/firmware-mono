@@ -145,8 +145,10 @@ it is being carried.
 
 - A short press on the power button locks or unlocks the interface, except
   during startup and setup screens.
-- Three quick presses on the power button open Measurement Interval directly,
-  unlocking the interface if needed. This works from Home and ordinary menus.
+- Quick repeated presses on the power button jump directly to a setting,
+  unlocking the interface if needed: three open Measurement Interval, four open
+  LED Indicator (AQI / CO2), and five open Operating Mode. This works from Home
+  and ordinary menus.
   A single press takes effect about a third of a second after release, because
   the device waits to see whether more presses follow.
 - Touch navigation is ignored while locked.

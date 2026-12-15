@@ -907,7 +907,7 @@ void UIManager::open_settings_choice(SettingId setting_id) {
   sync_choice_scroll();
 }
 
-bool UIManager::open_measure_interval_shortcut() {
+bool UIManager::open_setting_shortcut(SettingShortcut shortcut) {
   switch (_screen) {
   case Screen::Home:
   case Screen::MainMenu:
@@ -921,9 +921,32 @@ bool UIManager::open_measure_interval_shortcut() {
   default:
     return false; // setup, pairing, tests, confirmations, shutdown: leave alone
   }
-  open_settings_group(Screen::Operations); // selects Measurement Interval
-  open_settings_choice(SettingId::MeasureInterval);
-  return true;
+
+  switch (shortcut) {
+  case SettingShortcut::MeasureInterval:
+    open_settings_group(Screen::Operations); // selects Measurement Interval
+    open_settings_choice(SettingId::MeasureInterval);
+    return true;
+  case SettingShortcut::LedIndicator: {
+    open_settings_group(Screen::DisplayTouch);
+    uint8_t count = 0;
+    const SettingId *items = group_items(Screen::DisplayTouch, count);
+    for (uint8_t i = 0; i < count; ++i) {
+      if (items[i] == SettingId::BackLedIndicator) {
+        _group_index = static_cast<uint8_t>(FIRST_CONTENT_ROW + i);
+        break;
+      }
+    }
+    open_settings_choice(SettingId::BackLedIndicator);
+    return true;
+  }
+  case SettingShortcut::OperatingMode:
+    open_main_menu();
+    _menu_index = MENU_MODE;
+    open_settings_choice(SettingId::Mode);
+    return true;
+  }
+  return false;
 }
 
 void UIManager::open_about() {

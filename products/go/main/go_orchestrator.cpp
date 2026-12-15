@@ -1616,21 +1616,29 @@ void Orchestrator::on_input(const InputEventData &input) {
 // ---------------------------------------------------------------------------
 
 void Orchestrator::on_power_multi_press(uint8_t clicks) {
+  UIManager::SettingShortcut shortcut;
   switch (clicks) {
   case POWER_CLICKS_MEASURE_INTERVAL:
-    if (!_svc.ui_manager.open_measure_interval_shortcut()) {
-      return;
-    }
-    AG_LOGI(TAG, "power shortcut: measurement interval");
-    // The touch pads must work on the opened screen, so the shortcut unlocks.
-    _lock_state = LockState::Unlocked;
-    _last_input_ms = static_cast<uint32_t>(RTOS::get_time_ms());
-    _display_feedback_pending = true;
-    update_display();
+    shortcut = UIManager::SettingShortcut::MeasureInterval;
+    break;
+  case POWER_CLICKS_LED_INDICATOR:
+    shortcut = UIManager::SettingShortcut::LedIndicator;
+    break;
+  case POWER_CLICKS_OPERATING_MODE:
+    shortcut = UIManager::SettingShortcut::OperatingMode;
     break;
   default:
-    break; // unassigned click counts do nothing
+    return; // unassigned click counts do nothing
   }
+  if (!_svc.ui_manager.open_setting_shortcut(shortcut)) {
+    return;
+  }
+  AG_LOGI(TAG, "power shortcut: %u clicks", static_cast<unsigned>(clicks));
+  // The touch pads must work on the opened screen, so the shortcut unlocks.
+  _lock_state = LockState::Unlocked;
+  _last_input_ms = static_cast<uint32_t>(RTOS::get_time_ms());
+  _display_feedback_pending = true;
+  update_display();
 }
 
 void Orchestrator::lock() {

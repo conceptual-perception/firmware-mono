@@ -156,7 +156,7 @@ TEST_CASE("UIManager: agreed menu hierarchy", "[UIManager][nav][redesign]") {
   double_press(ui);
   open_row(ui, "Display & Touch");
   check_rows(ui, {"Exit", "Back", "Pinned Chart", "Temperature Unit: C", "Altitude Unit: m",
-                  "PM Display: ug/m3", "Auto Lock: Off", "LED Indicator: AQI", "LED Brightness",
+                  "PM Display: ug/m3", "Auto Lock: Off", "LED Indicator: Off", "LED Brightness",
                   "Touch LED: Off"});
   double_press(ui);
   open_row(ui, "Hardware Test");
@@ -172,7 +172,7 @@ TEST_CASE("UIManager: V2 hides Touch LED without breaking Display & Touch naviga
   go_to_group(ui, "Display & Touch");
 
   check_rows(ui, {"Exit", "Back", "Pinned Chart", "Temperature Unit: C", "Altitude Unit: m",
-                  "PM Display: ug/m3", "Auto Lock: Off", "LED Indicator: AQI", "LED Brightness"});
+                  "PM Display: ug/m3", "Auto Lock: Off", "LED Indicator: Off", "LED Brightness"});
 
   select_row(ui, "LED Brightness");
   press(ui, InputSource::TouchDown);
@@ -3132,7 +3132,7 @@ TEST_CASE("UIManager: LED Indicator shows its value and retains the selected opt
     UIManager ui(DEFAULT_UI_CONFIG);
     GoSettings settings{};
     settings.back_led_indicator = initial;
-    settings.back_led_brightness = LedBrightness::Off;
+    settings.back_led_brightness = LedBrightness::Dim;
     ui.sync_settings(settings);
     go_to_group(ui, "Display & Touch");
     auto values = ui.build_values(make_default_ctx());
@@ -3143,7 +3143,7 @@ TEST_CASE("UIManager: LED Indicator shows its value and retains the selected opt
         initial == BackLedIndicator::Aqi ? "LED Indicator: AQI" : "LED Indicator: CO2";
     CHECK(std::string(values.rows[values.selected_row].text) == initial_label);
     open_row(ui, "LED Indicator");
-    check_rows(ui, {"Exit", "Back", "AQI", "CO2"});
+    check_rows(ui, {"Exit", "Back", "AQI", "CO2", "Off"});
     CHECK(ui.build_values(make_default_ctx()).selected_row == 2 + static_cast<uint8_t>(initial));
     const auto next =
         initial == BackLedIndicator::Aqi ? BackLedIndicator::Co2 : BackLedIndicator::Aqi;
@@ -3152,11 +3152,46 @@ TEST_CASE("UIManager: LED Indicator shows its value and retains the selected opt
     REQUIRE(ui.current_screen() == Screen::DisplayTouch);
     ui.apply_to_settings(settings);
     CHECK(settings.back_led_indicator == next);
-    CHECK(settings.back_led_brightness == LedBrightness::Off);
+    CHECK(settings.back_led_brightness == LedBrightness::Dim); // already on: kept
     values = ui.build_values(make_default_ctx());
     CHECK(std::string(values.rows[values.selected_row].text) ==
           (next == BackLedIndicator::Aqi ? "LED Indicator: AQI" : "LED Indicator: CO2"));
     open_row(ui, "LED Indicator");
     CHECK(ui.build_values(make_default_ctx()).selected_row == 2 + static_cast<uint8_t>(next));
   }
+}
+
+TEST_CASE("UIManager: LED Indicator Off turns the back LEDs off and a source turns them on",
+          "[UIManager][settings][led]") {
+  UIManager ui(DEFAULT_UI_CONFIG);
+  GoSettings settings{};
+  settings.back_led_indicator = BackLedIndicator::Co2;
+  settings.back_led_brightness = LedBrightness::Bright;
+  ui.sync_settings(settings);
+  go_to_group(ui, "Display & Touch");
+
+  // Off: brightness goes to Off, the stored indicator is untouched.
+  open_row(ui, "LED Indicator");
+  select_row(ui, "Off");
+  CHECK(press(ui, InputSource::TouchEnter).action == UIAction::SettingsChanged);
+  REQUIRE(ui.current_screen() == Screen::DisplayTouch);
+  ui.apply_to_settings(settings);
+  CHECK(settings.back_led_brightness == LedBrightness::Off);
+  CHECK(settings.back_led_indicator == BackLedIndicator::Co2);
+  auto values = ui.build_values(make_default_ctx());
+  CHECK(std::string(values.rows[values.selected_row].text) == "LED Indicator: Off");
+
+  // Reopening preselects Off.
+  open_row(ui, "LED Indicator");
+  values = ui.build_values(make_default_ctx());
+  CHECK(std::string(values.rows[values.selected_row].text) == "Off");
+
+  // Choosing a source while off turns the LEDs on at Mid.
+  select_row(ui, "AQI");
+  CHECK(press(ui, InputSource::TouchEnter).action == UIAction::SettingsChanged);
+  ui.apply_to_settings(settings);
+  CHECK(settings.back_led_indicator == BackLedIndicator::Aqi);
+  CHECK(settings.back_led_brightness == LedBrightness::Mid);
+  values = ui.build_values(make_default_ctx());
+  CHECK(std::string(values.rows[values.selected_row].text) == "LED Indicator: AQI");
 }

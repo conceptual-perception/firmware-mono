@@ -312,7 +312,8 @@ LED features:
 
 - LED Indicator selects AQI (from PM2.5), CO2, or Off; default AQI. Off turns
   the back LEDs off; choosing AQI or CO2 while they are off turns them on at Mid.
-- Independent LED Brightness and touch feedback settings.
+- Independent LED Brightness and touch feedback settings. LED Brightness also
+  offers 2 LEDs, which lights only two of the back LEDs to save power.
 - Invalid readings turn the selected indicator off.
 - Boot and other short animations.
 

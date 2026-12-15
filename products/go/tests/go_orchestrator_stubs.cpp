@@ -1384,6 +1384,8 @@ void LedService::back_breathe(Rgb /*color*/, uint32_t /*period_ms*/) {}
 void LedService::back_fade_to(Rgb /*color*/, uint32_t /*duration_ms*/) {}
 void LedService::back_chase(Rgb /*color*/, uint32_t /*step_ms*/) {}
 void LedService::back_off() { ++test_spy::led_back_off_count; }
+void LedService::back_set_reduced(bool /*reduced*/) {}
+
 void LedService::back_set_brightness(LedBrightness brightness) {
   ++test_spy::led_back_brightness_count;
   test_spy::led_last_back_brightness = brightness;

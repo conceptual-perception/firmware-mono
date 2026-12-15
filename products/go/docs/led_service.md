@@ -40,6 +40,7 @@ effects such as blink, breathe, fade, chase, and sequenced animations.
 | `touch_flash_ms` | `uint32_t` | 120 | Touch flash duration |
 | `frame_interval_ms` | `uint32_t` | 30 | Frame tick interval (~33 fps) |
 | `back_channels` / `back_channel_count` | Array / `uint8_t` | Zero-filled / `0` | Up to five populated RGB groups, in animation order |
+| `back_reduced_mask` | `uint8_t` | `0` | Bit *i* keeps back LED *i* lit in reduced mode; `0` disables reduced mode |
 | `touch_channels` / `touch_channel_count` | Array / `uint8_t` | Zero-filled / `0` | Up to three RGB groups in Select/Left/Right order; zero disables output |
 
 ### Lifecycle
@@ -72,12 +73,11 @@ and red use the next two LP5036 outputs.
 | Board | Back Channels | Touch Channels (Select / Left / Right) |
 |---|---|---|
 | V1 | `6, 12, 15, 18, 24` | `27, 3, 0` |
-| V2 | `0, 9` (LED1, LED4; LED2 and LED3 at `3, 6` are populated but unused) | None |
+| V2 | `0, 3, 6, 9` | None |
 
-V2 has four RGB LEDs, all wired as back LEDs; this fork drives only LED1 and
-LED4 to halve indicator current. Touch LED commands do not
+V2's four RGB LEDs all belong to the back group. Touch LED commands do not
 enqueue work or write outputs on V2. Chase rendering and duration use the
-configured count (`count × step_ms`). V2 uses LED1, LED4 order; physical animation
+configured count (`count × step_ms`). V2 uses LED1–LED4 order; physical animation
 order still requires hardware confirmation.
 
 V1 wiring:
@@ -108,6 +108,15 @@ LED8 (OUT21/22/23) is reserved for a future follow-up.
 
 Output per channel: `(effect_value * scale) / 255`.
 
+### Reduced Mode (2 LEDs)
+
+`back_set_reduced(true)` lights only the back LEDs named in
+`Config::back_reduced_mask` and drives the others dark. It applies to every
+back effect, including animations and the LED test, and is independent of
+brightness. V1 keeps back index 1 and 3 (LED5, LED7); V2 keeps LED1 and LED4.
+The orchestrator applies it from `GoSettings::back_led_two_only`, which the
+`LED Brightness` menu sets through its `2 LEDs` choice.
+
 ### Touch PWM
 
 | `TouchLedIntensity` | PWM |
@@ -136,7 +145,7 @@ Brightness Off preserves the selection and logical color for later use.
 
 The orchestrator provides a blocking diagnostic that exercises every mapped
 LED group. Back LEDs show red, green, and blue for one second each: five on V1,
-two on V2. V1's three touch LEDs remain bright during the test. After three
+four on V2 (two on either board in reduced mode). V1's three touch LEDs remain bright during the test. After three
 seconds, the orchestrator restores the configured group levels and the latest
 valid selected indicator color, or clears the back LEDs when its reading is invalid.
 

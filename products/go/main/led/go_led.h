@@ -36,6 +36,9 @@ public:
     uint32_t frame_interval_ms = 30;                    // ~33 fps when animating
     std::array<uint8_t, MAX_BACK_LEDS> back_channels{}; // Blue-channel bases, in animation order
     uint8_t back_channel_count = 0;
+    // Bit i set = back LED i stays lit in reduced ("2 LEDs") mode. Zero makes
+    // reduced mode a no-op.
+    uint8_t back_reduced_mask = 0;
     std::array<uint8_t, MAX_TOUCH_LEDS> touch_channels{}; // Select, Left, Right
     uint8_t touch_channel_count = 0;                      // Zero disables touch LED output
   };
@@ -57,6 +60,9 @@ public:
   void back_chase(Rgb color, uint32_t step_ms);
   void back_off();
   void back_set_brightness(LedBrightness brightness);
+  /// Reduced mode lights only the LEDs in `Config::back_reduced_mask`; the
+  /// rest are driven dark. Applies to every back effect.
+  void back_set_reduced(bool reduced);
 
   // --- Back (sequences) ---
 
@@ -106,6 +112,7 @@ private:
       BackChase,
       BackOff,
       BackSetBrightness,
+      BackSetReduced,
       BackPlay,
       TouchFlash,
       TouchSetAll,
@@ -193,6 +200,7 @@ private:
   uint32_t _now_ms = 0; // Current time snapshot for this processing cycle
   BackEffectState _back_effect;
   LedBrightness _back_brightness = LedBrightness::Off;
+  bool _back_reduced = false;
   TouchLedIntensity _touch_intensity = TouchLedIntensity::Off;
   TouchPad _touch_active_pad{};
   bool _touch_active = false;

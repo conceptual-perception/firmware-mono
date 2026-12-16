@@ -122,6 +122,9 @@ struct DisplayValues {
   bool is_battery_charging = false;
   bool is_plugged_in = false;
 
+  // Active measurement interval for the status bar, seconds; 0 hides it.
+  uint16_t measure_interval_s = 0;
+
   // --- Status flags ---
   bool locked = true;
   bool ble_enabled = false;
@@ -262,6 +265,7 @@ struct RtcDisplaySnapshot {
   bool pm_use_usaqi;
   bool show_temp_hum = true;
   Metric pinned_chart = Metric::Pm25;
+  uint16_t measure_interval_s = 0;
 };
 
 // ---------------------------------------------------------------------------

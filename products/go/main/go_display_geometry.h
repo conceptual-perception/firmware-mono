@@ -3,6 +3,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 
 namespace go_display_geometry {
 
@@ -33,6 +34,24 @@ static_assert(BODY_Y + BODY_HEIGHT == PHYSICAL_ROWS);
 static_assert(partial_region(false).byte_offset + partial_region(false).byte_count ==
               PHYSICAL_BYTES);
 static_assert(partial_region(true).byte_count == PHYSICAL_BYTES);
+
+/// Short status-bar label for a measurement interval: whole hours as "1h",
+/// whole minutes from two minutes up as "5m", everything else in seconds
+/// ("30s", "60s", "90s"). Writes an empty string for zero.
+inline void format_interval_label(uint16_t seconds, char *out, size_t out_size) {
+  if (out == nullptr || out_size == 0) {
+    return;
+  }
+  if (seconds == 0) {
+    out[0] = '\0';
+  } else if (seconds % 3600U == 0) {
+    (void)snprintf(out, out_size, "%uh", static_cast<unsigned>(seconds / 3600U));
+  } else if (seconds % 60U == 0 && seconds >= 120U) {
+    (void)snprintf(out, out_size, "%um", static_cast<unsigned>(seconds / 60U));
+  } else {
+    (void)snprintf(out, out_size, "%us", static_cast<unsigned>(seconds));
+  }
+}
 
 } // namespace go_display_geometry
 

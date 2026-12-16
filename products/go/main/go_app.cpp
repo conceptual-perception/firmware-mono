@@ -1177,6 +1177,7 @@ DisplayValues build_fast_path_display(const MeasuresAGo &measures, const PowerSn
   }
   v.is_battery_charging = is_bms_charging(bms.charging_status);
   v.is_plugged_in = bms_power_source_has_external_input(bms.charger_status.power_source);
+  v.measure_interval_s = static_cast<uint16_t>(settings.active_measure_interval_seconds());
 
   v.locked = true;
   v.screen = Screen::Home;
@@ -1223,6 +1224,7 @@ DisplayValues build_wake_values(const RtcDisplaySnapshot &snapshot, bool snapsho
     v.pm_use_usaqi = snapshot.pm_use_usaqi;
     v.show_temp_hum = snapshot.show_temp_hum;
     v.pinned_chart = snapshot.pinned_chart;
+    v.measure_interval_s = snapshot.measure_interval_s;
   }
 
   v.screen = Screen::Home;

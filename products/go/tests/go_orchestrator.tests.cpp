@@ -8886,7 +8886,7 @@ TEST_CASE("PM sleep: check_timers skips prepare for short interval", "[Orchestra
   CHECK_FALSE(test_spy::prepare_requested);
 }
 
-TEST_CASE("PM sleep: reschedule requests PM sleep when interval increases above threshold",
+TEST_CASE("PM sleep: an interval increase measures first, then sleeps PM after the result",
           "[Orchestrator][pm_sleep]") {
   PmSleepFixture f;
   f.settings.measure_interval_seconds = 10; // starts below threshold
@@ -8897,12 +8897,52 @@ TEST_CASE("PM sleep: reschedule requests PM sleep when interval increases above 
   // Change interval to above threshold
   A::settings(orch).measure_interval_seconds = 60;
   test_spy::pm_sleep_requested = false;
+  test_spy::measurement_requested = false;
 
   GoSettings prev{};
   prev.measure_interval_seconds = 10;
   A::reschedule_sensor_timer(orch, prev);
 
+  // The change takes a reading right away; PM stays awake for it.
+  CHECK(test_spy::measurement_requested);
+  CHECK(test_spy::last_measurement_origin == MeasurementOrigin::Refresh);
+  CHECK(A::refresh_pending(orch));
+  CHECK_FALSE(test_spy::pm_sleep_requested);
+
+  MeasuresAGo measures{};
+  measures.pm_a.pm_25 = 10.0f;
+  A::on_sensor_data(orch, measures);
+  CHECK_FALSE(A::refresh_pending(orch));
   CHECK(test_spy::pm_sleep_requested);
+}
+
+TEST_CASE("Interval change restarts the clock and measures immediately",
+          "[Orchestrator][interval]") {
+  PmSleepFixture f;
+  f.settings.measure_interval_seconds = 900;
+  auto orch = f.make_orchestrator();
+  orch.init(WakeCause::PowerOn);
+  A::sensor_ready(orch);
+  A::set_last_measurement_ms(orch, 1);
+  test_spy::measurement_requested = false;
+
+  GoSettings prev = A::settings(orch);
+
+  SECTION("an unchanged interval leaves the clock and sensor alone") {
+    A::reschedule_sensor_timer(orch, prev);
+    CHECK(A::last_measurement_ms(orch) == 1);
+    CHECK_FALSE(test_spy::measurement_requested);
+    CHECK_FALSE(A::refresh_pending(orch));
+  }
+
+  SECTION("shortening and lengthening both measure now") {
+    const int next = GENERATE(180, 3600);
+    A::settings(orch).measure_interval_seconds = next;
+    A::reschedule_sensor_timer(orch, prev);
+    CHECK(A::last_measurement_ms(orch) != 1);
+    CHECK(test_spy::measurement_requested);
+    CHECK(test_spy::last_measurement_origin == MeasurementOrigin::Refresh);
+  }
 }
 
 TEST_CASE("PM sleep: reschedule powers on and wakes PM when interval decreases below threshold",

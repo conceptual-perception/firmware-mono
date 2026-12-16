@@ -722,6 +722,14 @@ void Orchestrator::reschedule_sensor_timer(const GoSettings &previous_settings) 
   }
   _last_measurement_ms = static_cast<uint32_t>(RTOS::get_time_ms());
 
+  // A changed interval always starts with a fresh reading: restart the clock
+  // above, then measure now through the refresh path (it wakes and warms an
+  // asleep PM sensor first and shows progress). The next scheduled reading
+  // follows one full new interval after the change.
+  if (!_provisioning_sensitive_services_paused && !_ota_committed && !_periph.active) {
+    _refresh_pending = true;
+  }
+
   // Reconcile PM state with the new interval.
   uint32_t new_interval_ms =
       static_cast<uint32_t>(_settings.active_measure_interval_seconds()) * 1000;
@@ -737,6 +745,10 @@ void Orchestrator::reschedule_sensor_timer(const GoSettings &previous_settings) 
     prepare_pm();
   }
   try_refresh();
+  if (_refresh_pending) {
+    // Repaint now, whichever source changed the interval.
+    update_refresh_display();
+  }
 }
 
 // ---------------------------------------------------------------------------

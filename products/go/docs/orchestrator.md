@@ -1170,6 +1170,14 @@ requests sleep when eligible and PM is ready with no measurement or refresh
 pending, or prepares an asleep sensor when the interval requires it to stay
 awake. If the interval is unchanged, the baseline and PM power are not touched.
 
+An interval change also takes a reading immediately: it sets the refresh
+request used by shake-to-refresh, so an asleep PM sensor is woken and warmed
+first and the snackbar shows progress. The reading does not move the baseline,
+so the next scheduled reading follows one full new interval after the change.
+The refresh is skipped during Peripheral Test, a provisioning pause, or a
+committed OTA. The display is updated at once so the status-bar interval label
+follows whichever source made the change.
+
 Iterations are always 1 — AGo sensors perform internal averaging, and the
 per-iteration 2 s delay is skipped for single iterations.
 

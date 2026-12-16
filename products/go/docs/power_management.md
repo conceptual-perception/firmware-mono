@@ -395,7 +395,7 @@ until `SensorTestDone`. The saved measurement interval is unchanged. See
 |---|---|
 | **Unlock** | Display shows cached data; PM wakes at the next pre-wake timer |
 | **Interval shortened below threshold** | Prepare an asleep sensor; a sleeping sensor is prepared after `PmSensorAsleep` |
-| **Interval lengthened above threshold** | Request sleep when PM is ready, no read or refresh is pending, and Peripheral Test is inactive |
+| **Interval lengthened above threshold** | The change takes an immediate refresh reading, so PM stays awake for it and sleeps after the result. With the reading blocked (Peripheral Test, provisioning pause, committed OTA), request sleep when PM is ready and no read is pending |
 | **Mode change** | `change_mode()` calls `prepare_pm()` to connect and prepare an asleep sensor |
 | **Shake while PM asleep or preparing** | Prepare if asleep, then request the refresh after `PmPrepared` |
 | **Shake while PM sleep is in progress** | Wait for `PmSensorAsleep`, then prepare and measure |

@@ -1388,6 +1388,10 @@ bool DisplayService::update(const DisplayValues &values, bool wait) {
   } else if (menu_navigation) {
     _pending_mode = RefreshMode::Partial;
     _menu_exited = true;
+    // Menu navigation normally leaves the header for the Home cleanup. A
+    // changed measurement interval is the user's own edit, so paint the
+    // header with this frame instead of deferring it.
+    _pending_full_canvas_partial = values.measure_interval_s != _prev_values.measure_interval_s;
   } else if (_refresh_policy.differential_ops() >= _config.max_partial_ops) {
     _pending_mode = RefreshMode::Full;
   } else if (_menu_exited) {

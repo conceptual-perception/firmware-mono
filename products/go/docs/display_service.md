@@ -548,6 +548,11 @@ as `1h`, whole minutes from two minutes up as `5m`, anything else in seconds
 (`30s`, `60s`, `90s`). Zero hides the label. The value is kept in the RTC
 display snapshot for timer-wake rendering and is part of `_is_header_changed()`.
 
+Menu navigation normally refreshes the body only and leaves header changes for
+the Home cleanup. A frame whose `measure_interval_s` differs from the previous
+one is the exception: it uses a full-canvas partial, so the new label appears
+with the same refresh that confirms the menu choice.
+
 `_is_header_changed()` includes `is_plugged_in` so plug/unplug
 transitions trigger a status bar redraw.
 

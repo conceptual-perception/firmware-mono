@@ -1373,6 +1373,18 @@ TEST_CASE("build_fast_path_display: invalid sensors -> sentinels preserved") {
   CHECK(v.pm_use_usaqi == false);
 }
 
+TEST_CASE("build_fast_path_display: interval follows the operating mode") {
+  GoSettings settings{};
+  settings.measure_interval_seconds = 30;
+  settings.energy_saving_measure_interval_seconds = 3600;
+
+  settings.operating_mode = OperatingMode::Portable;
+  CHECK(build_fast_path_display(MeasuresAGo{}, PowerSnapshot{}, settings).measure_interval_s == 30);
+  settings.operating_mode = OperatingMode::Offline;
+  CHECK(build_fast_path_display(MeasuresAGo{}, PowerSnapshot{}, settings).measure_interval_s ==
+        3600);
+}
+
 TEST_CASE("build_fast_path_display: corrections follow operating mode") {
   for (auto mode : {OperatingMode::Portable, OperatingMode::Stationary, OperatingMode::Offline}) {
     CAPTURE(static_cast<int>(mode));
@@ -1423,10 +1435,12 @@ TEST_CASE("build_wake_values: snapshot valid -> values seeded") {
   snap.temperature_c = 21.0f;
   snap.humidity_pct = 50.0f;
   snap.use_feet = true;
+  snap.measure_interval_s = 900;
 
   DisplayValues v = build_wake_values(snap, true);
 
   CHECK(v.co2_ppm == 500);
+  CHECK(v.measure_interval_s == 900);
   CHECK(v.pm25_ugm3 == 10.0f);
   CHECK(v.use_feet);
   CHECK(v.locked == false);

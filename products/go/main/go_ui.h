@@ -165,6 +165,9 @@ struct BuildContext {
 
   // Current-session values, computed by the orchestrator only for Tracking Status.
   TrackingStatusSnapshot tracking_status{};
+
+  // Active measurement interval for the status bar, seconds; 0 hides it.
+  uint16_t measure_interval_seconds = 0;
 };
 
 // ---------------------------------------------------------------------------

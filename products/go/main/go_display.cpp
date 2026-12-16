@@ -56,6 +56,7 @@ void save_rtc_display_snapshot(const DisplayValues &values) {
   s_rtc_display_snapshot.pm_use_usaqi = values.pm_use_usaqi;
   s_rtc_display_snapshot.show_temp_hum = values.show_temp_hum;
   s_rtc_display_snapshot.pinned_chart = values.pinned_chart;
+  s_rtc_display_snapshot.measure_interval_s = values.measure_interval_s;
   s_rtc_display_snapshot_valid = true;
 }
 
@@ -565,6 +566,7 @@ constexpr int ICON_GAP = 2;
 constexpr int LOCK_X = 6;
 constexpr int STATUS_RIGHT_MARGIN = 2;
 constexpr int STATUS_GLYPH_W = 10;
+constexpr int STATUS_INTERVAL_GAP = 4; // between the interval label and the battery group
 constexpr int STATUS_BASELINE_Y = 12;
 constexpr int ELLIPSE_CY = 8;
 constexpr int LINK_CY = 5;
@@ -1600,6 +1602,7 @@ void DisplayService::_render_frame(const DisplayValues &v) {
 bool DisplayService::_is_header_changed(const DisplayValues &a, const DisplayValues &b) const {
   return a.battery_pct != b.battery_pct || a.is_battery_charging != b.is_battery_charging ||
          a.is_plugged_in != b.is_plugged_in || a.locked != b.locked ||
+         a.measure_interval_s != b.measure_interval_s ||
          a.ble_enabled != b.ble_enabled || a.ble_connected != b.ble_connected ||
          a.wifi_enabled != b.wifi_enabled || a.wifi_connected != b.wifi_connected ||
          a.gps_enabled != b.gps_enabled || a.gps_fix != b.gps_fix ||
@@ -1688,7 +1691,21 @@ void DisplayService::_draw_status_bar(const DisplayValues &v) {
     right_edge -= ICON_GAP;
   }
 
-  // 4. Tracking dot or pause bars, left of whatever the battery area used
+  // 4. Measurement interval ("30s", "5m", "1h"), pinned left of the battery group
+  if (v.measure_interval_s != 0) {
+    char label[8];
+    go_display_geometry::format_interval_label(v.measure_interval_s, label, sizeof(label));
+    const bool battery_group_drawn = right_edge != SCREEN_W - STATUS_RIGHT_MARGIN;
+    if (battery_group_drawn) {
+      right_edge -= STATUS_INTERVAL_GAP - ICON_GAP;
+    }
+    u8g2_SetFont(&_u8g2, u8g2_font_helvR08_tr);
+    right_edge -= static_cast<int>(u8g2_GetStrWidth(&_u8g2, label));
+    u8g2_DrawStr(&_u8g2, static_cast<u8g2_uint_t>(right_edge), STATUS_BASELINE_Y, label);
+    right_edge -= ICON_GAP;
+  }
+
+  // 5. Tracking dot or pause bars, left of everything pinned to the right
   if (tracking_session_active(v.tracking_state)) {
     constexpr int PAUSE_BAR_WIDTH = 2;
     constexpr int PAUSE_BAR_HEIGHT = 6;

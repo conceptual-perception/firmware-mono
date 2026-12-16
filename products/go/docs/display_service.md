@@ -499,7 +499,7 @@ until the normal update supplies them.
 | `u8g2_font_logisoso16_tr` | Hero section metric name labels |
 | `u8g2_font_helvB14_tf` | Shutdown brand header / title lines, Pairing title |
 | `u8g2_font_helvR12_tr` | Hero section unit labels, Shutdown action line, Pairing hint |
-| `u8g2_font_helvR08_tr` | Grid and chart-header labels, About page info text, Shutdown detail line |
+| `u8g2_font_helvR08_tr` | Grid and chart-header labels, About page info text, Shutdown detail line, status-bar measurement interval |
 | `u8g2_font_helvB08_tf` | Grid and chart-header values and units, About page title, status-bar battery percentage |
 | `u8g2_font_6x10_tr` | Menu/list row text, logo text |
 | `u8g2_font_siji_t_6x10` | Plug glyph (57410), Wi-Fi glyphs (connected 57419 / disconnected 57879), GPS glyph |
@@ -536,6 +536,17 @@ Recording shows a dot; Paused shows two bars in the same position; Idle shows
 neither. The tracking indicator is placed left of the percentage and any
 glyph, so its position follows the text width. The tracking enum is retained
 in the RTC snapshot so the pause indicator survives deep sleep.
+
+### Status Bar — Measurement Interval
+
+The active measurement interval is shown as text (`u8g2_font_helvR08_tr`)
+pinned `STATUS_INTERVAL_GAP` (4 px) left of the battery group; the tracking
+indicator sits left of it. `measure_interval_s` carries
+`GoSettings::active_measure_interval_seconds()`, so Energy Saving shows its own
+interval. `format_interval_label()` picks the shortest exact unit: whole hours
+as `1h`, whole minutes from two minutes up as `5m`, anything else in seconds
+(`30s`, `60s`, `90s`). Zero hides the label. The value is kept in the RTC
+display snapshot for timer-wake rendering and is part of `_is_header_changed()`.
 
 `_is_header_changed()` includes `is_plugged_in` so plug/unplug
 transitions trigger a status bar redraw.

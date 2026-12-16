@@ -3560,6 +3560,8 @@ BuildContext Orchestrator::build_context() const {
       .accel_read_ok = _accel_read_ok,
       .accel_pass = _accel_pass,
       .tracking_status = tracking_status,
+      .measure_interval_seconds =
+          static_cast<uint16_t>(_settings.active_measure_interval_seconds()),
   };
 }
 

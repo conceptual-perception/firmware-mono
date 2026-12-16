@@ -40,6 +40,7 @@ effects such as blink, breathe, fade, chase, and sequenced animations.
 | `touch_flash_ms` | `uint32_t` | 120 | Touch flash duration |
 | `frame_interval_ms` | `uint32_t` | 30 | Frame tick interval (~33 fps) |
 | `back_channels` / `back_channel_count` | Array / `uint8_t` | Zero-filled / `0` | Up to five populated RGB groups, in animation order |
+| `back_reduced_mask` | `uint8_t` | `0` | Bit *i* keeps back LED *i* lit in reduced mode; `0` disables reduced mode |
 | `touch_channels` / `touch_channel_count` | Array / `uint8_t` | Zero-filled / `0` | Up to three RGB groups in Select/Left/Right order; zero disables output |
 
 ### Lifecycle
@@ -107,6 +108,18 @@ LED8 (OUT21/22/23) is reserved for a future follow-up.
 
 Output per channel: `(effect_value * scale) / 255`.
 
+### Reduced Mode (2 LEDs)
+
+`back_set_reduced(true)` lights only the back LEDs named in
+`Config::back_reduced_mask` and drives the others dark. It applies to every
+back effect, including animations, and is independent of brightness. V1 keeps
+back index 1 and 3 (LED5, LED7); V2 keeps LED1 and LED4. The orchestrator
+applies it from `GoSettings::back_led_two_only`, which the `LED Brightness`
+menu sets through its `2 LEDs` choice. On a non-PowerOn wake it loads the flag
+with `back_restore_reduced()`, which, like `back_restore_brightness()`, does not
+render over the retained output. The LED test and the peripheral test's back
+LED step clear reduced mode so every LED is checked, then restore the setting.
+
 ### Touch PWM
 
 | `TouchLedIntensity` | PWM |
@@ -119,7 +132,10 @@ Output per channel: `(effect_value * scale) / 255`.
 
 ### Selected Indicator
 
-`LED Indicator` selects AQI (default) or CO2, independently of `LED Brightness`.
+`LED Indicator` selects AQI (default), CO2, or Off. Off is a menu-only choice
+that sets `LED Brightness` to Off and keeps the stored source; choosing AQI or
+CO2 while brightness is Off sets it to Mid. The stored indicator and its BLE,
+cloud, and local API values remain AQI or CO2.
 The orchestrator uses corrected PM2.5 for AQI and the unchanged CO2 reading for
 CO2. Selecting a source immediately uses its latest reading; invalid or missing
 data turns the back LEDs off, without falling back to the other source. There
@@ -146,9 +162,10 @@ charging-only mode or power-off.
 
 The orchestrator provides a blocking diagnostic that exercises every mapped
 LED group. Back LEDs show red, green, and blue for one second each: five on V1,
-four on V2. V1's three touch LEDs remain bright during the test. After three
-seconds, the orchestrator restores the configured group levels and the latest
-valid selected indicator color, or clears the back LEDs when its reading is invalid.
+four on V2, also in reduced mode. V1's three touch LEDs remain bright during the
+test. After three seconds, the orchestrator restores the configured group levels,
+reduced mode, and the latest valid selected indicator color, or clears the back
+LEDs when its reading is invalid.
 
 The delay blocks only the orchestrator task; the LED worker continues rendering
 the back sequence. Requests are ignored while an interactive hardware-test

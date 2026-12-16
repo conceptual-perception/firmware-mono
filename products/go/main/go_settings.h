@@ -31,6 +31,7 @@ struct GoSettings {
   // --- LED settings ---
   LedBrightness back_led_brightness = LedBrightness::Off;
   BackLedIndicator back_led_indicator = BackLedIndicator::Aqi;
+  bool back_led_two_only = false; // Light only the board's reduced back-LED subset
   TouchLedIntensity touch_led_intensity = TouchLedIntensity::Off;
 
   // --- Buzzer ---

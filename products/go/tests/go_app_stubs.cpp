@@ -1171,6 +1171,8 @@ void LedService::back_chase(Rgb /*color*/, uint32_t /*step_ms*/) {}
 void LedService::back_off() {}
 void LedService::back_set_brightness(LedBrightness /*brightness*/) {}
 void LedService::back_restore_brightness(LedBrightness /*brightness*/) {}
+void LedService::back_set_reduced(bool /*reduced*/) {}
+void LedService::back_restore_reduced(bool /*reduced*/) {}
 void LedService::back_play(const BackStep * /*steps*/, uint8_t /*count*/) {}
 void LedService::back_animate(BackAnimation /*animation*/) { ++test_spy::led_animation_count; }
 void LedService::back_update_aqi(float /*pm25_ugm3*/) {}

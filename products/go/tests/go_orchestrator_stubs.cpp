@@ -86,6 +86,10 @@ bool input_stopped = false;
 // --- LedService ---
 uint32_t led_back_solid_count = 0;
 uint32_t led_back_restore_brightness_count = 0;
+uint32_t led_back_reduced_count = 0;
+uint32_t led_back_restore_reduced_count = 0;
+bool led_last_back_reduced = false;
+bool led_back_full_seen = false;
 uint32_t led_back_brightness_count = 0;
 LedBrightness led_last_back_brightness = LedBrightness::Off;
 bool led_back_bright_seen = false;
@@ -369,6 +373,10 @@ void reset() {
 
   led_back_solid_count = 0;
   led_back_restore_brightness_count = 0;
+  led_back_reduced_count = 0;
+  led_back_restore_reduced_count = 0;
+  led_last_back_reduced = false;
+  led_back_full_seen = false;
   led_back_brightness_count = 0;
   led_last_back_brightness = LedBrightness::Off;
   led_back_bright_seen = false;
@@ -1480,6 +1488,16 @@ void LedService::back_restore_brightness(LedBrightness brightness) {
   ++test_spy::led_back_restore_brightness_count;
   test_spy::led_last_back_brightness = brightness;
 }
+void LedService::back_set_reduced(bool reduced) {
+  ++test_spy::led_back_reduced_count;
+  test_spy::led_last_back_reduced = reduced;
+  test_spy::led_back_full_seen = test_spy::led_back_full_seen || !reduced;
+}
+void LedService::back_restore_reduced(bool reduced) {
+  ++test_spy::led_back_restore_reduced_count;
+  test_spy::led_last_back_reduced = reduced;
+}
+
 void LedService::back_set_brightness(LedBrightness brightness) {
   ++test_spy::led_back_brightness_count;
   test_spy::led_last_back_brightness = brightness;

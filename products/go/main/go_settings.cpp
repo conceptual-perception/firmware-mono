@@ -78,6 +78,7 @@ constexpr const char *KEY_NOX_LEARNING_OFFSET = "nlo";
 // LED settings — stored as ints, validated against enum ranges.
 constexpr const char *KEY_BACK_LED_BRIGHTNESS = "blb";
 constexpr const char *KEY_BACK_LED_INDICATOR = "bli";
+constexpr const char *KEY_BACK_LED_TWO_ONLY = "bl2";
 constexpr const char *KEY_TOUCH_LED_INTENSITY = "tlb";
 constexpr const char *KEY_BUZZER_ENABLED = "bv";
 // Static IP — 5 uint32s persisted as ints. ip == 0 means DHCP.
@@ -333,6 +334,11 @@ GoSettings load_go_settings(ConfigStore &store) {
     settings.back_led_indicator = static_cast<BackLedIndicator>(indicator);
   }
 
+  bool back_led_two_only = false;
+  if (store.get_bool(KEY_BACK_LED_TWO_ONLY, back_led_two_only) == ConfigStoreResult::OK) {
+    settings.back_led_two_only = back_led_two_only;
+  }
+
   bool buzzer_enabled = false;
   if (store.get_bool(KEY_BUZZER_ENABLED, buzzer_enabled) == ConfigStoreResult::OK) {
     settings.buzzer_enabled = buzzer_enabled;
@@ -382,6 +388,7 @@ bool GoSettings::equals(const GoSettings &other) const {
          wifi_enabled == other.wifi_enabled && auto_lock_seconds == other.auto_lock_seconds &&
          back_led_brightness == other.back_led_brightness &&
          back_led_indicator == other.back_led_indicator &&
+         back_led_two_only == other.back_led_two_only &&
          touch_led_intensity == other.touch_led_intensity &&
          buzzer_enabled == other.buzzer_enabled && disable_cloud == other.disable_cloud &&
          local_server_enabled == other.local_server_enabled &&
@@ -524,6 +531,9 @@ bool save_go_settings(ConfigStore &store, const GoSettings &settings) {
       ConfigStoreResult::OK) {
     return false;
   }
+  if (store.set_bool(KEY_BACK_LED_TWO_ONLY, settings.back_led_two_only) != ConfigStoreResult::OK) {
+    return false;
+  }
   if (store.set_int(KEY_TOUCH_LED_INTENSITY, static_cast<int>(settings.touch_led_intensity)) !=
       ConfigStoreResult::OK) {
     return false;
@@ -653,7 +663,7 @@ void print_settings(const GoSettings &settings) {
       TAG,
       "** settings | tracking_int=%d | idle_int=%d | gps_mode=%d "
       "wifi=%d | auto_lock=%d | pinned_chart=%d | fahrenheit=%s feet=%s usaqi=%s | "
-      "led: back=%d indicator=%d touch=%d | buzzer=%s | "
+      "led: back=%d two_only=%s indicator=%d touch=%d | buzzer=%s | "
       "local_server=%s disable_cloud=%s config_control=%d co2_abc_days=%d "
       "tvoc_learning_offset=%d nox_learning_offset=%d static_ip=%s "
       "onboarding_done=%s **",
@@ -661,10 +671,11 @@ void print_settings(const GoSettings &settings) {
       settings.wifi_enabled, settings.auto_lock_seconds, static_cast<int>(settings.pinned_chart),
       settings.use_fahrenheit ? "true" : "false", settings.use_feet ? "true" : "false",
       settings.pm_use_usaqi ? "true" : "false", static_cast<int>(settings.back_led_brightness),
-      static_cast<int>(settings.back_led_indicator), static_cast<int>(settings.touch_led_intensity),
-      settings.buzzer_enabled ? "on" : "off", settings.local_server_enabled ? "on" : "off",
-      settings.disable_cloud ? "true" : "false", static_cast<int>(settings.configuration_control),
-      settings.co2_abc_days, settings.tvoc_learning_offset, settings.nox_learning_offset,
+      settings.back_led_two_only ? "true" : "false", static_cast<int>(settings.back_led_indicator),
+      static_cast<int>(settings.touch_led_intensity), settings.buzzer_enabled ? "on" : "off",
+      settings.local_server_enabled ? "on" : "off", settings.disable_cloud ? "true" : "false",
+      static_cast<int>(settings.configuration_control), settings.co2_abc_days,
+      settings.tvoc_learning_offset, settings.nox_learning_offset,
       settings.static_ip.ip != 0 ? "set" : "dhcp", settings.onboarding_done ? "true" : "false");
   AG_LOGI(TAG,
           "** corrections | pm_alg=%d pm_scale=%.6f pm_intercept=%.6f "

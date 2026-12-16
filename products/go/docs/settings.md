@@ -54,6 +54,7 @@ See [`go_settings.h`](../main/go_settings.h) for full signatures.
 | `pinned_chart` | `"pchart"` | `int` (stored) / `Metric` (in struct) | `Pm25` (1) | 0 .. 8 | Pinned Chart choice shared by UI, BLE, and Local Server; None (0) disables the automatic chart |
 | `back_led_indicator` | `"bli"` | `int` (stored) / `BackLedIndicator` (in struct) | `Aqi` (0) | 0 .. 1 | Back LED indicator: AQI / CO2 |
 | `back_led_brightness` | `"blb"` | `int` (stored) / `LedBrightness` (in struct) | `Off` (0) | 0 .. 3 | Back LED brightness: Off / Dim / Mid / Bright |
+| `back_led_two_only` | `"bl2"` | `bool` | `false` | — | Light only the board's two-LED subset of the back LEDs. Set by the menu-only `2 LEDs` choice in LED Brightness; not exposed over BLE, cloud, or the local API. |
 | `touch_led_intensity` | `"tlb"` | `int` (stored) / `TouchLedIntensity` (in struct) | `Off` (0) | 0 .. 2 | Touch feedback LED intensity: Off / Dim / Bright |
 | `buzzer_enabled` | `"bv"` | `bool` | `false` | — | Enable ordinary audible feedback; diagnostics can temporarily override it |
 

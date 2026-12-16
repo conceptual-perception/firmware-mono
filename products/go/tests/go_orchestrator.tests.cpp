@@ -119,6 +119,10 @@ extern bool input_stopped;
 extern uint32_t led_back_brightness_count;
 extern uint32_t led_back_solid_count;
 extern uint32_t led_back_restore_brightness_count;
+extern uint32_t led_back_reduced_count;
+extern uint32_t led_back_restore_reduced_count;
+extern bool led_last_back_reduced;
+extern bool led_back_full_seen;
 extern LedBrightness led_last_back_brightness;
 extern bool led_back_bright_seen;
 extern uint32_t led_back_play_count;
@@ -1709,12 +1713,18 @@ TEST_CASE("init: wake loads brightness without rendering until an explicit updat
   orch.init(cause, handoff);
   CHECK(test_spy::led_back_brightness_count == 0);
   CHECK(test_spy::led_back_restore_brightness_count == 1);
+  CHECK(test_spy::led_back_reduced_count == 0);
+  CHECK(test_spy::led_back_restore_reduced_count == 1);
+  CHECK(test_spy::led_last_back_reduced == f.settings.back_led_two_only);
   CHECK(test_spy::led_back_update_aqi_count == 0);
   CHECK(test_spy::led_back_update_co2_count == 0);
   CHECK(test_spy::led_last_back_brightness == f.settings.back_led_brightness);
   auto candidate = f.settings;
   candidate.back_led_brightness = LedBrightness::Bright;
+  candidate.back_led_two_only = true;
   REQUIRE(A::activate_settings_candidate(orch, candidate, false));
+  CHECK(test_spy::led_back_reduced_count == 1);
+  CHECK(test_spy::led_last_back_reduced);
   CHECK(test_spy::led_back_brightness_count == 1);
   CHECK(test_spy::led_last_back_brightness == LedBrightness::Bright);
   if (f.settings.back_led_indicator == BackLedIndicator::Aqi) {
@@ -7689,6 +7699,23 @@ TEST_CASE("LED test exercises back and touch LEDs and restores configured state"
   CHECK(test_spy::led_back_update_aqi_count == 1);
   CHECK(test_spy::led_last_aqi_pm25 == 12.5f);
   CHECK(test_spy::led_back_clear_aqi_count == 0);
+}
+
+TEST_CASE("LED test lights every back LED in 2 LEDs mode and restores the mode",
+          "[Orchestrator][led-test]") {
+  TestFixture f;
+  f.settings.back_led_brightness = LedBrightness::Dim;
+  f.settings.back_led_two_only = true;
+  auto orch = f.make_orchestrator();
+  test_spy::reset();
+
+  REQUIRE_CALL(f.mock_rtos, delay_ms_impl(3000));
+  A::run_led_test(orch);
+
+  CHECK(test_spy::led_back_full_seen);
+  CHECK(test_spy::led_back_reduced_count == 2);
+  CHECK(test_spy::led_last_back_reduced);
+  CHECK(test_spy::led_last_back_brightness == LedBrightness::Dim);
 }
 
 TEST_CASE("LED test restores back LEDs off when PM2.5 is invalid", "[Orchestrator][led-test]") {

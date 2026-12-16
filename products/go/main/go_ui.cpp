@@ -41,10 +41,20 @@ static constexpr uint8_t GPS_MODE_COUNT = 2;
 static const char *const AUTO_LOCK_OPTIONS[] = {"Off", "10 Seconds", "30 Seconds", "60 Seconds"};
 static constexpr uint8_t AUTO_LOCK_COUNT = 4;
 
-static const char *const LED_BRIGHTNESS_OPTIONS[] = {"Off", "Dim", "Mid", "Bright"};
-static constexpr uint8_t LED_BRIGHTNESS_COUNT = 4;
-static const char *const LED_INDICATOR_OPTIONS[] = {"AQI", "CO2"};
-static constexpr uint8_t LED_INDICATOR_COUNT = 2;
+// "2 LEDs" is a UI-only choice: it keeps the brightness level (Dim when the
+// LEDs were off) and sets GoSettings::back_led_two_only, so LedBrightness and
+// its wire values keep four states. Off, Dim, Mid, and Bright clear the flag.
+static const char *const LED_BRIGHTNESS_OPTIONS[] = {"Off", "Dim", "Mid", "Bright", "2 LEDs"};
+static constexpr uint8_t LED_BRIGHTNESS_COUNT = 5;
+static constexpr uint8_t LED_BRIGHTNESS_TWO_LEDS_OPTION = 4;
+static constexpr uint8_t LED_BRIGHTNESS_TWO_LEDS_DEFAULT = 1; // "Dim"
+// "Off" is a UI-only choice: it sets LED Brightness to Off and leaves the stored
+// indicator alone, so BackLedIndicator and its wire values keep two states.
+static const char *const LED_INDICATOR_OPTIONS[] = {"AQI", "CO2", "Off"};
+static constexpr uint8_t LED_INDICATOR_COUNT = 3;
+static constexpr uint8_t LED_INDICATOR_OFF_OPTION = 2;
+// Brightness used when AQI or CO2 is chosen while the LEDs are off.
+static constexpr uint8_t LED_BRIGHTNESS_ON_DEFAULT = 2; // "Mid"
 
 static const char *const TOUCH_LED_OPTIONS[] = {"Off", "Dim", "Bright"};
 static constexpr uint8_t TOUCH_LED_COUNT = 3;
@@ -577,6 +587,7 @@ void UIManager::sync_settings(const GoSettings &s) {
 
   // LED settings — enum values map directly to option indices
   _setting_back_led_brightness = static_cast<uint8_t>(s.back_led_brightness);
+  _setting_back_led_two_only = s.back_led_two_only;
   _setting_back_led_indicator = static_cast<uint8_t>(s.back_led_indicator);
   _setting_touch_led = static_cast<uint8_t>(s.touch_led_intensity);
   _setting_buzzer_volume = s.buzzer_enabled ? 1 : 0;
@@ -615,6 +626,7 @@ void UIManager::apply_to_settings(GoSettings &settings) const {
 
   // LED settings — option indices map directly to enum values
   settings.back_led_brightness = static_cast<LedBrightness>(_setting_back_led_brightness);
+  settings.back_led_two_only = _setting_back_led_two_only;
   settings.back_led_indicator = static_cast<BackLedIndicator>(_setting_back_led_indicator);
   settings.touch_led_intensity = static_cast<TouchLedIntensity>(_setting_touch_led);
   settings.buzzer_enabled = (_setting_buzzer_volume == 1);
@@ -1092,9 +1104,12 @@ uint8_t UIManager::setting_current_option(SettingId setting_id) const {
   case SettingId::AutoLock:
     return _setting_auto_lock;
   case SettingId::BackLedBrightness:
-    return _setting_back_led_brightness;
+    return (_setting_back_led_two_only && _setting_back_led_brightness != 0)
+               ? LED_BRIGHTNESS_TWO_LEDS_OPTION
+               : _setting_back_led_brightness;
   case SettingId::BackLedIndicator:
-    return _setting_back_led_indicator;
+    return _setting_back_led_brightness == 0 ? LED_INDICATOR_OFF_OPTION
+                                             : _setting_back_led_indicator;
   case SettingId::TouchLed:
     return _setting_touch_led;
   case SettingId::Buzzer:
@@ -1155,10 +1170,25 @@ void UIManager::apply_setting_choice(uint8_t option_index) {
     _setting_auto_lock = option_index;
     break;
   case SettingId::BackLedBrightness:
-    _setting_back_led_brightness = option_index;
+    if (option_index == LED_BRIGHTNESS_TWO_LEDS_OPTION) {
+      _setting_back_led_two_only = true;
+      if (_setting_back_led_brightness == 0) {
+        _setting_back_led_brightness = LED_BRIGHTNESS_TWO_LEDS_DEFAULT;
+      }
+    } else {
+      _setting_back_led_brightness = option_index;
+      _setting_back_led_two_only = false;
+    }
     break;
   case SettingId::BackLedIndicator:
-    _setting_back_led_indicator = option_index;
+    if (option_index == LED_INDICATOR_OFF_OPTION) {
+      _setting_back_led_brightness = 0;
+    } else {
+      _setting_back_led_indicator = option_index;
+      if (_setting_back_led_brightness == 0) {
+        _setting_back_led_brightness = LED_BRIGHTNESS_ON_DEFAULT;
+      }
+    }
     break;
   case SettingId::TouchLed:
     _setting_touch_led = option_index;
@@ -1947,7 +1977,7 @@ void UIManager::populate_settings_group_rows(DisplayValues &v) const {
       break;
     case SettingId::BackLedIndicator:
       (void)snprintf(label, sizeof(label), "LED Indicator: %s",
-                     LED_INDICATOR_OPTIONS[_setting_back_led_indicator]);
+                     LED_INDICATOR_OPTIONS[setting_current_option(SettingId::BackLedIndicator)]);
       break;
     case SettingId::TouchLed:
       (void)snprintf(label, sizeof(label), "Touch LED: %s", TOUCH_LED_OPTIONS[_setting_touch_led]);

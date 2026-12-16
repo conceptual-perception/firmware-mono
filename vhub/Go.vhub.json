@@ -793,7 +793,7 @@
     {
       "id": "go.settings.aqi-brightness",
       "title": "Rear LED brightness levels are visibly distinct",
-      "objective": "Verify that Dim, Mid and Bright produce increasing rear LED brightness and Off turns every rear LED off.",
+      "objective": "Verify that Dim, Mid and Bright produce increasing rear LED brightness, 2 LEDs lights only two rear LEDs, and Off turns every rear LED off.",
       "category": "Display & Controls",
       "sub_category": "Indicators",
       "applicability": [
@@ -815,6 +815,10 @@
         {
           "action": "Open Settings > Display & Touch > LED Brightness. Select Dim, Mid, and Bright in turn, inspecting the rear LEDs after each selection. Keep the device position and room lighting unchanged. After confirming illumination at all three levels, select Off.",
           "expected_result": "All five rear LEDs on V1 or all four on V2 illuminate at each level. Dim, Mid, and Bright produce visibly increasing brightness. Selecting Off turns every rear LED off."
+        },
+        {
+          "action": "Open Settings > Display & Touch > LED Brightness and select 2 LEDs. Inspect the rear LEDs, then open LED Brightness again and select Bright.",
+          "expected_result": "With 2 LEDs, exactly two rear LEDs illuminate at Dim (LED5 and LED7 on V1, LED1 and LED4 on V2) and the others stay off. Reopening LED Brightness highlights 2 LEDs. Selecting Bright illuminates every rear LED again."
         }
       ],
       "cleanup": [

@@ -197,10 +197,34 @@ TEST_CASE("LedService: silent wake brightness does not cache an assumed physical
   f.svc->pump_for_test(5010);
 }
 
+TEST_CASE("LedService: wake keeps 2 LEDs mode without a render", "[LedService][wake]") {
+  TestFixture f;
+  f.config.back_channels = {0, 3, 6, 9};
+  f.config.back_channel_count = 4;
+  f.config.back_reduced_mask = 0b1001;
+  f.config.touch_channel_count = 0;
+  f.build(true);
+
+  // Loading the wake preferences must not write any LED output channels.
+  f.svc->back_restore_reduced(true);
+  f.svc->back_restore_brightness(LedBrightness::Mid);
+  f.svc->pump_for_test(0);
+  f.svc->pump_for_test(5000);
+
+  // The first measurement lights LED1 and LED4 only.
+  REQUIRE_CALL(f.driver, set_rgb(0, 0, 128, 0)).RETURN(true);
+  REQUIRE_CALL(f.driver, set_rgb(3, 0, 0, 0)).RETURN(true);
+  REQUIRE_CALL(f.driver, set_rgb(6, 0, 0, 0)).RETURN(true);
+  REQUIRE_CALL(f.driver, set_rgb(9, 0, 128, 0)).RETURN(true);
+  f.svc->back_update_co2(800);
+  f.svc->pump_for_test(5010);
+}
+
 TEST_CASE("LedService: V2 has four back LEDs and no touch LEDs", "[LedService][v2]") {
   TestFixture f;
   f.config.back_channels = {0, 3, 6, 9};
   f.config.back_channel_count = 4;
+  f.config.back_reduced_mask = 0b1001;
   f.config.touch_channel_count = 0;
   f.build();
 
@@ -240,6 +264,31 @@ TEST_CASE("LedService: V2 has four back LEDs and no touch LEDs", "[LedService][v
     f.svc->back_off();
     f.svc->pump_for_test(20);
     check_frame({off, off, off, off});
+  }
+
+  SECTION("reduced mode lights only the masked LEDs and restores the rest when cleared") {
+    f.svc->back_solid(green);
+    f.svc->pump_for_test(0);
+    check_frame({green, green, green, green});
+    f.svc->back_set_reduced(true);
+    f.svc->pump_for_test(10);
+    check_frame({green, off, off, green});
+    f.svc->back_set_brightness(LedBrightness::Dim);
+    f.svc->pump_for_test(20);
+    const Rgb dim{0, 64, 0};
+    check_frame({dim, off, off, dim});
+    f.svc->back_set_reduced(false);
+    f.svc->pump_for_test(30);
+    check_frame({dim, dim, dim, dim});
+  }
+
+  SECTION("reduced mode keeps unmasked LEDs dark during a chase") {
+    f.svc->back_set_reduced(true);
+    f.svc->back_chase(white, 100);
+    f.svc->pump_for_test(0);
+    check_frame({white, off, off, off});
+    f.svc->pump_for_test(300);
+    check_frame({white, off, off, white});
   }
 
   SECTION("chase fills LED1 through LED4 and completes after four steps") {

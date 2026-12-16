@@ -240,6 +240,18 @@ public:
   /// setting is changed through the UI.
   void apply_to_settings(GoSettings &settings) const;
 
+  /// Choice screens reachable directly through a power-button shortcut.
+  enum class SettingShortcut : uint8_t {
+    MeasureInterval, ///< Operations → Idle Interval, or Tracking Interval during a session
+    LedIndicator,    ///< Display & Touch → LED Indicator
+  };
+
+  /// Power-button shortcut: jump straight to a choice screen, parented on its
+  /// owning menu with that row selected, so Back and double-press behave as if
+  /// the user had navigated there.  Returns false (and changes nothing) unless
+  /// the current screen is Home or an ordinary menu screen.
+  bool open_setting_shortcut(SettingShortcut shortcut);
+
   /// Reset to Home screen with no metric selected. Used on auto-lock.
   void reset_to_home();
 

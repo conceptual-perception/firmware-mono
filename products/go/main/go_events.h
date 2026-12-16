@@ -86,6 +86,7 @@ struct SensorEventData {
 struct InputEventData {
   InputSource source;
   InputType type;
+  uint8_t clicks = 1; // click count; >1 only for InputType::MultiPress
 };
 
 /// Result of the bulk AQ hardware self-test (Peripheral Test). One bool per

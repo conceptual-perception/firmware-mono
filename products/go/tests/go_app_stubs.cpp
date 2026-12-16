@@ -1098,6 +1098,7 @@ void InputService::process_button_event(InputSource /*source*/, uint64_t /*times
 void InputService::check_pending_long_press() {}
 uint32_t InputService::compute_queue_timeout_ms() const { return UINT32_MAX; }
 void InputService::post_input_event(InputSource /*source*/, InputType /*type*/) {}
+void InputService::post_multi_press_event(InputSource, uint8_t) {}
 void InputService::cap_int_isr(void * /*arg*/) {}
 void InputService::button_power_isr(void * /*arg*/) {}
 void InputService::button_boot_isr(void * /*arg*/) {}

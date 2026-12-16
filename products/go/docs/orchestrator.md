@@ -361,8 +361,13 @@ Events are dispatched by type:
    `_boot_splash_active`** — suppressed (no lock toggle); the setup
    instructions or cold-boot splash stay visible
 5. **Short press ButtonPower** — toggle lock/unlock
-6. **Locked** — touch shows "Unlock First" snackbar; other inputs ignored
-7. **Unlocked** — forward to `UIManager::handle_input()`, then handle the
+6. **MultiPress ButtonPower** (any lock state; suppressed like item 4) —
+   `on_power_multi_press()`: three clicks open Idle Interval, or Tracking
+   Interval during a session; four open LED Indicator. Each opens through
+   `UIManager::open_setting_shortcut()` with its row selected in the owning
+   menu, then unlocks. Other counts do nothing.
+7. **Locked** — touch shows "Unlock First" snackbar; other inputs ignored
+8. **Unlocked** — forward to `UIManager::handle_input()`, then handle the
     returned `UIActionResult` (start/stop tracking, change Wi-Fi,
     provisioning confirm-switch / confirm-cancel, etc.)
 

@@ -379,6 +379,47 @@
       ]
     },
     {
+      "id": "go.ui.power-shortcuts",
+      "title": "Repeated Power presses open their settings",
+      "objective": "Verify that three and four quick physical Power presses open Idle Interval and LED Indicator from a locked Home, and that a single press still locks and unlocks.",
+      "category": "Display & Controls",
+      "sub_category": "Navigation",
+      "applicability": [
+        "V1",
+        "V2"
+      ],
+      "setup": [],
+      "steps": [
+        {
+          "action": "Stop tracking if active. Short-press Power once to lock Home and wait for the refresh to finish.",
+          "expected_result": "Home shows the locked icon and Locked message. The lock takes effect about a third of a second after release, not on a second press."
+        },
+        {
+          "action": "Press Power three times quickly, release, and inspect the screen after the refresh finishes.",
+          "expected_result": "The Idle Interval choice screen opens with the saved interval selected. Touch controls respond without Unlock First."
+        },
+        {
+          "action": "Quickly double-tap Menu and inspect the screen.",
+          "expected_result": "Operations appears with Idle Interval highlighted."
+        },
+        {
+          "action": "Return to Home. Press Power four times quickly, release, and inspect the screen after the refresh finishes.",
+          "expected_result": "The LED Indicator choice screen opens with the saved choice selected. Double-tapping Menu shows Display & Touch with LED Indicator highlighted."
+        },
+        {
+          "action": "Return to Home. Press Power twice quickly, then press it five times quickly.",
+          "expected_result": "Neither gesture opens a menu or changes the lock state."
+        }
+      ],
+      "cleanup": [
+        "Return to Home without changing any choice, including after interruption."
+      ],
+      "references": [
+        "products/go/docs/input_service.md",
+        "products/go/feature_overview.md"
+      ]
+    },
+    {
       "id": "go.ui.home-gesture",
       "title": "Holding Menu returns directly to Home",
       "objective": "Verify that holding Menu exits a nested menu while still held, and releasing it causes no additional navigation.",

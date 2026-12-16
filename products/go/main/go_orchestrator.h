@@ -311,6 +311,13 @@ private:
   // --- State transitions ---
   void lock(bool automatic = false);
   void unlock();
+
+  /// Power-button click counts and the choice screen each one jumps to.
+  static constexpr uint8_t POWER_CLICKS_MEASURE_INTERVAL = 3;
+  static constexpr uint8_t POWER_CLICKS_LED_INDICATOR = 4;
+
+  /// Run the shortcut bound to a ButtonPower multi-click, if any.
+  void on_power_multi_press(uint8_t clicks);
   /// Start tracking, restarting first if GPS would take too long to wake.
   bool start_tracking(uint16_t duration_minutes = 0);
   /// GPS worker must be stopped. Returns false if pending intent cannot be cleared.

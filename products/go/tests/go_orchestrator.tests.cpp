@@ -1800,6 +1800,91 @@ TEST_CASE("on_input: ButtonPower short press toggles lock", "[Orchestrator][inpu
   REQUIRE(A::lock_state(orch) == LockState::Locked);
 }
 
+static std::string selected_row_text(const DisplayValues &v) {
+  REQUIRE(v.list.selected_row < MAX_LIST_ROWS);
+  return v.list.rows[v.list.selected_row].text;
+}
+
+static bool rows_contain(const DisplayValues &v, const char *needle) {
+  for (uint8_t i = 0; i < v.list.row_count && i < MAX_LIST_ROWS; ++i) {
+    if (std::string(v.list.rows[i].text).find(needle) != std::string::npos) {
+      return true;
+    }
+  }
+  return false;
+}
+
+TEST_CASE("on_input: ButtonPower multi-click shortcuts open their choice screens",
+          "[Orchestrator][input][multiclick]") {
+  TestFixture f;
+  auto orch = f.make_orchestrator();
+  ALLOW_CALL(f.mock_rtos, get_time_ms_impl()).RETURN(1000);
+  const InputEventData triple{InputSource::ButtonPower, InputType::MultiPress, 3};
+  const InputEventData quadruple{InputSource::ButtonPower, InputType::MultiPress, 4};
+
+  SECTION("three clicks from locked Home: unlock and open Idle Interval") {
+    REQUIRE(A::lock_state(orch) == LockState::Locked);
+    A::on_input(orch, triple);
+    CHECK(A::lock_state(orch) == LockState::Unlocked);
+    CHECK(f.ui_manager.current_screen() == Screen::SettingsChoice);
+    CHECK(rows_contain(f.ui_manager.build_values(A::build_context(orch)), "1h"));
+
+    // Back (double-press) lands on Operations with Idle Interval selected.
+    A::on_input(orch, {InputSource::TouchEnter, InputType::DoublePress});
+    REQUIRE(f.ui_manager.current_screen() == Screen::Operations);
+    CHECK(selected_row_text(f.ui_manager.build_values(A::build_context(orch))).find("Idle int.") !=
+          std::string::npos);
+  }
+
+  SECTION("three clicks during a session open Tracking Interval") {
+    A::set_tracking_state(orch, TrackingState::Recording);
+    A::on_input(orch, triple);
+    REQUIRE(f.ui_manager.current_screen() == Screen::SettingsChoice);
+    CHECK(rows_contain(f.ui_manager.build_values(A::build_context(orch)), "3s"));
+
+    A::on_input(orch, {InputSource::TouchEnter, InputType::DoublePress});
+    REQUIRE(f.ui_manager.current_screen() == Screen::Operations);
+    CHECK(selected_row_text(f.ui_manager.build_values(A::build_context(orch)))
+              .find("Tracking int.") != std::string::npos);
+  }
+
+  SECTION("three clicks from unlocked Home: stays unlocked") {
+    A::on_input(orch, {InputSource::ButtonPower, InputType::ShortPress});
+    REQUIRE(A::lock_state(orch) == LockState::Unlocked);
+    A::on_input(orch, triple);
+    CHECK(A::lock_state(orch) == LockState::Unlocked);
+    CHECK(f.ui_manager.current_screen() == Screen::SettingsChoice);
+  }
+
+  SECTION("four clicks open LED Indicator under Display & Touch") {
+    A::on_input(orch, quadruple);
+    CHECK(A::lock_state(orch) == LockState::Unlocked);
+    REQUIRE(f.ui_manager.current_screen() == Screen::SettingsChoice);
+    const auto choice = f.ui_manager.build_values(A::build_context(orch));
+    CHECK(rows_contain(choice, "CO2"));
+    CHECK(rows_contain(choice, "AQI"));
+
+    A::on_input(orch, {InputSource::TouchEnter, InputType::DoublePress});
+    REQUIRE(f.ui_manager.current_screen() == Screen::DisplayTouch);
+    CHECK(selected_row_text(f.ui_manager.build_values(A::build_context(orch)))
+              .find("LED Indicator") != std::string::npos);
+  }
+
+  SECTION("unassigned click counts change nothing") {
+    A::on_input(orch, {InputSource::ButtonPower, InputType::MultiPress, 2});
+    A::on_input(orch, {InputSource::ButtonPower, InputType::MultiPress, 5});
+    CHECK(A::lock_state(orch) == LockState::Locked);
+    CHECK(f.ui_manager.current_screen() == Screen::Home);
+  }
+
+  SECTION("ignored on a screen that is not Home or an ordinary menu") {
+    f.ui_manager.show_pairing_passkey(123456);
+    A::on_input(orch, triple);
+    CHECK(A::lock_state(orch) == LockState::Locked);
+    CHECK(f.ui_manager.current_screen() == Screen::PairingPasskey);
+  }
+}
+
 TEST_CASE("on_input: touch while locked shows unlock hint", "[Orchestrator][input]") {
   TestFixture f;
   auto orch = f.make_orchestrator();

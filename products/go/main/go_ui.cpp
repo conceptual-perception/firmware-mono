@@ -880,6 +880,51 @@ void UIManager::open_settings_choice(SettingId setting_id) {
   sync_choice_scroll();
 }
 
+bool UIManager::open_setting_shortcut(SettingShortcut shortcut) {
+  switch (_screen) {
+  case Screen::Home:
+  case Screen::MainMenu:
+  case Screen::TrackingMenu:
+  case Screen::TrackingStatus:
+  case Screen::Settings:
+  case Screen::WifiSettings:
+  case Screen::Operations:
+  case Screen::DisplayTouch:
+  case Screen::SettingsChoice:
+  case Screen::About:
+    break;
+  default:
+    return false; // setup, pairing, tests, confirmations, shutdown: leave alone
+  }
+
+  Screen group = Screen::Operations;
+  SettingId setting = SettingId::IdleInterval;
+  switch (shortcut) {
+  case SettingShortcut::MeasureInterval:
+    // Open the interval that sets the current cadence: Tracking while a
+    // session is recording or paused, Idle otherwise.
+    setting = _tracking_state == TrackingState::Idle ? SettingId::IdleInterval
+                                                     : SettingId::TrackingInterval;
+    break;
+  case SettingShortcut::LedIndicator:
+    group = Screen::DisplayTouch;
+    setting = SettingId::BackLedIndicator;
+    break;
+  }
+
+  open_settings_group(group);
+  uint8_t count = 0;
+  const SettingId *items = group_items(group, count);
+  for (uint8_t i = 0; items != nullptr && i < count; ++i) {
+    if (items[i] == setting) {
+      _group_index = static_cast<uint8_t>(FIRST_CONTENT_ROW + i);
+      break;
+    }
+  }
+  open_settings_choice(setting);
+  return true;
+}
+
 void UIManager::open_about() {
   _screen = Screen::About;
   _about_index = 1;

@@ -1,5 +1,11 @@
 # AirGradient Firmware
 
+> **Sketch branch: rough and unstable, not for review or use.**
+>
+> Changes: LED Brightness gets a "2 LEDs" choice (2 back LEDs lit, the rest dark). LED Indicator gets Off.
+>
+> Base: upstream `development` `3868b25`.
+
 This repository contains the AirGradient ESP-IDF firmware monorepo for
 AirGradient product models.
 

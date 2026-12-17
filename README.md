@@ -1,5 +1,11 @@
 # AirGradient Firmware
 
+> **Sketch branch: rough and unstable, not for review or use.**
+>
+> Changes: power button multi-press. 3 presses open Measurement Interval, 4 LED Indicator, 5 Operating Mode. Also adds Off to LED Indicator. Older version of `sketch/go-power-multiclick`.
+>
+> Base: `go-v1.3.1` + 14 upstream commits (`b53aabd`).
+
 This repository contains the AirGradient ESP-IDF firmware monorepo for
 AirGradient product models.
 

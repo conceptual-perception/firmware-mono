@@ -1,5 +1,11 @@
 # AirGradient Firmware
 
+> **Sketch branch: rough and unstable, not for review or use.**
+>
+> Changes: the build running on my GO. All the `-main` sketches combined: multi-press, V2 back LEDs, 2 LEDs / Off, battery percentage, interval in the status bar.
+>
+> Base: `go-v1.3.1` + 14 upstream commits (`b53aabd`).
+
 This repository contains the AirGradient ESP-IDF firmware monorepo for
 AirGradient product models.
 

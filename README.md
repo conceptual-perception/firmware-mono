@@ -1,5 +1,11 @@
 # AirGradient Firmware
 
+> **Sketch branch: rough and unstable, not for review or use.**
+>
+> Changes: the status bar shows battery percentage instead of the level icon, with a plain charging bolt.
+>
+> Base: `go-v1.3.1` + 14 upstream commits (`b53aabd`). Includes multi-press, V2 back LEDs and 2 LEDs / Off.
+
 This repository contains the AirGradient ESP-IDF firmware monorepo for
 AirGradient product models.
 

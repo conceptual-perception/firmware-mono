@@ -1,5 +1,11 @@
 # AirGradient Firmware
 
+> **Sketch branch: rough and unstable, not for review or use.**
+>
+> Changes: LED Brightness gets a "2 LEDs" choice. LED Indicator gets Off.
+>
+> Base: `go-v1.3.1` + 14 upstream commits (`b53aabd`). Includes the power-button multi-press and V2 back LEDs.
+
 This repository contains the AirGradient ESP-IDF firmware monorepo for
 AirGradient product models.
 

@@ -1,5 +1,11 @@
 # AirGradient Firmware
 
+> **Sketch branch: rough and unstable, not for review or use.**
+>
+> Changes: the V2 board lights 2 of its 4 back LEDs (LED1, LED4), halving back-LED current.
+>
+> Base: `go-v1.3.1` + 14 upstream commits (`b53aabd`). Includes the power-button multi-press.
+
 This repository contains the AirGradient ESP-IDF firmware monorepo for
 AirGradient product models.
 

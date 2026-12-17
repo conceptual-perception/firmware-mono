@@ -1,5 +1,11 @@
 # AirGradient Firmware
 
+> **Sketch branch: rough and unstable, not for review or use.**
+>
+> Changes: power button multi-press. 3 presses open Measurement Interval, 4 open LED Indicator. A single press works as before, after a 350 ms wait.
+>
+> Base: upstream `development` `3868b25`.
+
 This repository contains the AirGradient ESP-IDF firmware monorepo for
 AirGradient product models.
 

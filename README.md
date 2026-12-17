@@ -1,5 +1,11 @@
 # AirGradient Firmware
 
+> **Sketch branch: rough and unstable, not for review or use.**
+>
+> Changes: the status bar shows the measurement interval (e.g. `5m`). Changing the interval takes a reading at once and repaints.
+>
+> Base: `go-v1.3.1` + 14 upstream commits (`b53aabd`). Includes all the `-main` sketches and battery percentage.
+
 This repository contains the AirGradient ESP-IDF firmware monorepo for
 AirGradient product models.
 
